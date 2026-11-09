@@ -9,6 +9,7 @@ academic terms, enrollments, reports, and administrator accounts.
 - Course and capacity management
 - Semester-based enrollment and history
 - Dashboard statistics, trends, and recent activity
+- Read-only SEIS Assistant for enrollment summaries, capacity checks, and navigation
 - Enrollment, student, and course reports
 - Role-based user administration
 - Responsive desktop and mobile interface
@@ -60,3 +61,7 @@ seis.sql     Database schema and seed data
 The included settings target a local XAMPP installation. For deployment, use a
 dedicated database account, a strong password, HTTPS, and environment-specific
 configuration. Do not commit production credentials.
+
+The SEIS Assistant is intentionally local and read-only. It maps questions to
+an allow-list of parameterized queries, respects the signed-in account role,
+and does not send student records to an external AI service.
