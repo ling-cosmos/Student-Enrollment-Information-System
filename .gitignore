@@ -16,6 +16,7 @@ npm-debug.log*
 *.tsbuildinfo
 /frontend/vite.config.js
 /frontend/vite.config.d.ts
+/supabase/.temp/
 *.log
 *.pid
 sessions/
