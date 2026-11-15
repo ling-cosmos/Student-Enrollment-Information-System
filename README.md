@@ -2,6 +2,14 @@
 
 SEIS is a TypeScript monorepo with a **React + Vite frontend**, a **Next.js 16 API backend**, and **Supabase** for PostgreSQL, authentication, and row-level security. Both applications are ready for independent Vercel projects.
 
+## Production
+
+- React application: <https://seis-react-app.vercel.app>
+- Next.js API: <https://seis-next-api.vercel.app>
+- Database and authentication: Supabase, Singapore region
+
+The API requires a valid Supabase access token. A request to a protected endpoint without one intentionally returns `401 Unauthorized`.
+
 ## Architecture
 
 ```text
