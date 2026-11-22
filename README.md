@@ -44,7 +44,7 @@ Next.js and Vite are different application runtimes, so the explicit React + Vit
 ## Local setup
 
 1. Create a Supabase project.
-2. Run `supabase/migrations/202611150001_initial_schema.sql` in the SQL editor, then run `supabase/seed.sql`.
+2. Run all SQL migrations in `supabase/migrations` in filename order in the SQL editor, then run `supabase/seed.sql`.
 3. Create your first user in Supabase Authentication and promote it:
 
    ```sql
@@ -130,3 +130,17 @@ cd ../backend && npm run typecheck && npm run build
 - RLS remains enabled as defense in depth for direct authenticated access.
 - The chatbot is allowlisted and read-only; it does not execute generated SQL.
 - Student contact details are intentionally excluded from chatbot answers.
+
+## Registrar release check
+
+Apply every SQL file in `supabase/migrations` in filename order before deploying the matching API and frontend. Existing installations apply only the outstanding migrations. Active viewers can read student numbers, first and last names, status, and the internal record ID through the API or the read-only `student_roster` view. The full student table is available to staff. The seat rule also applies to direct database writes and restored enrollments.
+
+The Linux release test uses a disposable PostgreSQL database, PostgREST 13, the actual Next.js API, and Chromium. It supplies fictional Auth sessions locally. Install the frontend and backend dependencies, put the PostgREST executable on PATH (or set `POSTGREST_BIN`), then run:
+
+```bash
+cd tests/release
+npm ci
+node run.mjs
+```
+
+The test uses local ports 16469–16473. It checks concurrent claims on a final seat, restoration, viewer access, dashboard totals, mobile overflow, and the no-active-semester state. It also searches for a fictional student, enrolls them, opens their course roster, drops them, and checks that the seat reopens. For a staff usability check, give a registrar that same task without directing their clicks and record any step where they need help.

@@ -1,0 +1,10 @@
+{
+  "name": "seis-release-check",
+  "private": true,
+  "dependencies": {
+    "@playwright/test": "^1.65.1",
+    "@sparticuz/chromium": "^153.0.0",
+    "embedded-postgres": "^18.7.0-beta.19",
+    "pg": "^8.23.1"
+  }
+}
