@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { BookOpen, ChartNoAxesCombined, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, GraduationCap, LayoutDashboard, LogOut, Menu, Settings, Users, X, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Fragment } from "react";
+import { routesFor } from "./navigation";
+import { NavLink } from "react-router-dom";
+import { BookOpen, ChartNoAxesCombined, ChevronLeft, ChevronRight, ClipboardList, GraduationCap, LayoutDashboard, LogOut, Menu, Settings, Users, X, type LucideIcon } from "lucide-react";
 import { supabase, type Profile } from "./lib";
 import "./workspace-sidebar.css";
 
 type PanelProps = { profile: Profile; onPassword: () => void };
-type Entry = { label: string; to?: string; add?: boolean };
-
 function CollapseButton({ small, drawer, onClick }: { small: boolean; drawer: boolean; onClick: () => void }) {
   const label = drawer ? "Close navigation" : small ? "Expand sidebar" : "Collapse sidebar";
   const Icon = drawer ? X : small ? ChevronRight : ChevronLeft;
@@ -46,38 +46,6 @@ function NavItem({ to, label, icon: Icon, close }: {to: string; label: string; i
   return <NavLink end to={to} title={label} aria-label={label} className="cs-item" onClick={close}><Icon/><span>{label}</span></NavLink>;
 }
 
-function NavGroup({ label, icon: Icon, entries, small, expand, close }: {
-  label: string; icon: LucideIcon; entries: Entry[]; small: boolean; expand: () => void; close: () => void;
-}) {
-  const { pathname, search } = useLocation();
-  const destination = pathname + search;
-  const active = entries.some(entry => entry.to === pathname);
-  const [open, setOpen] = useState(active);
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  function keys(event: KeyboardEvent) {
-    const links = Array.from(root.current?.querySelectorAll<HTMLAnchorElement>("a") ?? []);
-    const index = links.indexOf(document.activeElement as HTMLAnchorElement);
-    if (event.key === "ArrowLeft") { setOpen(false); trigger.current?.focus(); }
-    else if (event.key === "ArrowRight" || event.key === "ArrowDown" || event.key === "ArrowUp") {
-      expand(); setOpen(true);
-      requestAnimationFrame(() => {
-        const items = root.current?.querySelectorAll<HTMLAnchorElement>("a");
-        if (items?.length) items[(index + (event.key === "ArrowUp" ? -1 : 1) + items.length) % items.length]?.focus();
-      });
-    } else return;
-    event.preventDefault();
-  }
-  return <div ref={root} onKeyDown={keys}>
-    <button ref={trigger} className={'cs-item' + (active ? ' cs-current' : '')} title={label} aria-label={label} aria-expanded={open && !small} onClick={() => {expand(); setOpen(small || !open);}}>
-      <Icon/><span>{label}</span><ChevronDown className="cs-chevron"/>
-    </button>
-    {open && !small && <div className="cs-children">{entries.map(entry => entry.to ?
-      <Link key={entry.label} to={entry.to} state={entry.add ? {addStudent:true} : null} onClick={close} aria-current={(entry.to === destination || (pathname === "/students" && entry.to === pathname)) && !entry.add ? "page" : undefined}>{entry.label}</Link> :
-      <span key={entry.label} aria-disabled="true" title="Unavailable in SEIS">{entry.label}</span>)}</div>}
-  </div>;
-}
-
 export function WorkspaceSidebar({ profile, onPassword }: PanelProps) {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("seis-sidebar-collapsed") === "true");
   const [mobile, setMobile] = useState(() => matchMedia("(max-width: 900px)").matches);
@@ -91,22 +59,20 @@ export function WorkspaceSidebar({ profile, onPassword }: PanelProps) {
   useEffect(() => { localStorage.setItem("seis-sidebar-collapsed", String(collapsed)); }, [collapsed]);
   const small = collapsed && !mobile;
   const close = () => dialog.current?.close();
-  const group = {small, close, expand: () => {if (small) setCollapsed(false);}};
+  const entries = routesFor(profile.role);
+  const icons:Record<string,LucideIcon> = {Main:LayoutDashboard,Students:Users,Enrollment:ClipboardList,Courses:BookOpen,Reports:ChartNoAxesCombined,System:Settings,"My Academics":BookOpen,Account:Users};
   const panel = <aside className={'cs-panel' + (small ? ' cs-small' : '')} aria-label="Workspace sidebar">
     <div className="cs-brand"><GraduationCap/><span><strong>SEIS</strong><small>Academic workspace</small></span></div>
     <CollapseButton small={small} drawer={mobile} onClick={() => mobile ? close() : setCollapsed(!collapsed)}/>
     <UserCard profile={profile} onPassword={() => {close(); onPassword();}}/>
     <nav className="cs-nav" aria-label="Main navigation">
-      <p>Menu</p>
-      <NavItem to="/dashboard" label="Overview" icon={LayoutDashboard} close={close}/>
-      <NavGroup {...group} label="Students" icon={Users} entries={[{label:"All students",to:"/students"}, ...(profile.role === "viewer" ? [] : [{label:"Add student",to:"/students",add:true}]), {label:"Import"}]}/>
-      <NavGroup {...group} label="Courses" icon={BookOpen} entries={[{label:"Catalog",to:"/courses"},{label:"Schedules"}]}/>
-      <NavGroup {...group} label="Enrollment" icon={ClipboardList} entries={[{label:"Current term",to:"/enrollments?term=current"},{label:"Pending"},{label:"History",to:"/enrollments"}]}/>
-      <NavItem to="/reports" label="Reports" icon={ChartNoAxesCombined} close={close}/>
-      {profile.role === "admin" && <NavItem to="/users" label="Users" icon={Users} close={close}/>}
+      {entries.map((entry,i) => <Fragment key={entry.path}>
+        {entries[i-1]?.group !== entry.group && <p>{entry.group}</p>}
+        <NavItem to={entry.path} label={entry.label} icon={icons[entry.group]} close={close}/>
+      </Fragment>)}
+      {profile.role === "student" && <button className="cs-item" aria-label="Logout" title="Logout" onClick={() => void supabase.auth.signOut()}><LogOut/><span>Logout</span></button>}
     </nav>
-    <footer>{profile.role === "admin" && <NavItem to="/settings" label="Settings" icon={Settings} close={close}/>}
-      <button className="cs-item" title="Sign out" aria-label="Sign out" onClick={() => void supabase.auth.signOut()}><LogOut/><span>Sign out</span></button>
+    <footer>{profile.role !== "student" && <button className="cs-item" aria-label="Sign out" title="Sign out" onClick={() => void supabase.auth.signOut()}><LogOut/><span>Sign out</span></button>}
     </footer>
   </aside>;
   return mobile ? <><button className="cs-launch" title="Open navigation" aria-label="Open navigation" onClick={() => dialog.current?.showModal()}><Menu/></button>

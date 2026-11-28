@@ -37,7 +37,6 @@ Next.js and Vite are different application runtimes, so the explicit React + Vit
 - Academic years and semester configuration
 - User creation, roles, and account activation for administrators
 - Student, enrollment, and course-utilization reports
-- Read-only, deterministic SEIS chatbot grounded in live records
 - Responsive desktop and mobile React interface
 - PostgreSQL row-level security and database constraints
 
@@ -128,8 +127,6 @@ cd ../backend && npm run typecheck && npm run build
 - Every API route validates the current Supabase access token.
 - Mutation routes enforce role authorization server-side.
 - RLS remains enabled as defense in depth for direct authenticated access.
-- The chatbot is allowlisted and read-only; it does not execute generated SQL.
-- Student contact details are intentionally excluded from chatbot answers.
 
 ## Registrar release check
 

@@ -13,6 +13,6 @@ export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   return payload as T;
 }
 
-export type Profile = { id:string; username:string; full_name:string; email:string; role:"admin"|"registrar"|"viewer"; is_active:boolean; created_at:string };
+export type Profile = { id:string; username:string; full_name:string; email:string; role:"admin"|"registrar"|"viewer"|"student"; is_active:boolean; created_at:string };
 export type Student = { id:number; student_no:string; first_name:string; middle_name?:string; last_name:string; email:string; phone?:string; birthdate?:string; gender?:string; address?:string; status:string; created_at:string };
 export type Course = { id:number; course_code:string; course_name:string; units:number; capacity:number; description?:string; is_active:boolean };

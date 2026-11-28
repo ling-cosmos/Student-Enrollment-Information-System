@@ -53,7 +53,6 @@ if (str_contains($requestPath, '/admin/') || str_ends_with($requestPath, '/auth/
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/core/base.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/core/layout.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/core/components.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/module/chatbot.css">
 
     <?php foreach ($moduleCSS as $mod): ?>
     <!-- Module CSS: <?= sanitize($mod) ?> -->

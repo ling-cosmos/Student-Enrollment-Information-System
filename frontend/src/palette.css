@@ -1,0 +1,80 @@
+.app-shell.theme-light, .signin.theme-light {
+  --canvas: #F2ECDF;
+  --paper: #fff;
+  --ink: #1F3A5F;
+  --brown: #1F3A5F;
+  --line: #bdc7d1;
+  --muted: #435971;
+  --field: #fff;
+  --header: #8EADCF;
+  --sidebar: #1F3A5F;
+  --on-primary: #fff;
+  --gauge-track: #8EADCF;
+}
+.app-shell.theme-dark, .signin.theme-dark {
+  --canvas: #0d1a2b;
+  --paper: #172c45;
+  --ink: #eef4fb;
+  --brown: #abc8e7;
+  --line: #435a74;
+  --muted: #bfd0e2;
+  --field: #162a42;
+  --header: #263f5e;
+  --sidebar: #11243a;
+  --on-primary: #132740;
+  --gauge-track: #526d89;
+}
+.app-shell, .signin {
+  --accent: #C8775A;
+  --green: var(--ink);
+  --caramel: var(--brown);
+  color: var(--ink);
+}
+.app-shell .topbar, .app-shell th {background: var(--header); color: var(--ink);}
+/* Keep the header controls together and let the search field yield space. */
+.topbar .topbar-tools {align-items:center; flex:0 0 auto; flex-wrap:nowrap;}
+.topbar-tools a {white-space:nowrap;}
+.topbar-icons {display:flex; align-items:center; gap:7px;}
+.topbar-tools .icon-button {flex:none; padding:0; place-items:center;}
+.topbar-tools .icon-button svg {width:18px; height:18px; display:block;}
+.topbar .global-search {min-width:0;}
+@media (min-width:901px) {
+  .topbar .global-search {flex:0 1 300px;}
+  .topbar .profile-summary {min-width:0; max-width:18%;}
+  .profile-summary > span:last-child {min-width:0;}
+  .profile-summary strong {display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+}
+@media (max-width:600px) {
+  .topbar .topbar-tools {flex-wrap:wrap; max-width:100%;}
+}
+.topbar-tools a {color:inherit; font-size:.82rem; font-weight:650;}
+.app-shell .topbar-greeting small, .app-shell .profile-summary small {color:var(--ink);}
+.app-shell :is(.card,.metric-card,.stat-card,.course-card,.modal) {border-radius:12px;}
+.app-shell .cs-panel, .signin-brand {
+  background:var(--sidebar); color:#fff;
+  --muted:#dde8f4; --ink:#fff; --paper:#294667; --field:#334f71; --line:#58718b;
+}
+.cs-brand svg, .signin-brand .signin-kicker, .signin-brand .signin-story li svg {color:#bfd4eb;}
+.cs-panel .cs-item {border-radius:8px;}
+.cs-panel a.cs-item.active {background:#8EADCF;color:#1F3A5F;box-shadow:inset 4px 0 #C8775A;}
+.cs-panel a.cs-item.active svg {color:inherit;}
+.cs-panel .cs-name b, .app-shell .badge, .app-shell .button:not(.primary), .app-shell .seat-low, .app-shell .seat-full {
+  background:#C8775A; color:#1A1A1A; border-color:transparent;
+}
+.app-shell .badge[class] {background:#C8775A;color:#1A1A1A;}
+.app-shell .metric-icon[class] {background:var(--header);color:var(--ink);}
+.app-shell .cs-small {padding-inline:10px;}
+.app-shell .icon-button, .app-shell .text-button {color:var(--ink);}
+.app-shell .alert.success {background:var(--paper);color:var(--ink);}
+.signin-brand .signin-story p {color:#dde8f4;}
+.signin-panel {background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(20px,3vw,40px);}
+@media (max-width:900px) {
+  .app-shell .topbar {height:auto;min-height:64px;flex-wrap:wrap;}
+  .cs-launch {position:fixed;}
+}
+.app-shell .topbar .profile-avatar {background:#1F3A5F;color:white;}
+.app-shell .seat-warnings progress {accent-color:var(--brown);}
+.app-shell .course-code {color:var(--ink);background:var(--header);}
+.app-shell .cs-avatar i {background:#8EADCF;}
+.app-shell .progress span {background:var(--brown);}
+.app-shell .profile-summary strong {color:var(--ink);}

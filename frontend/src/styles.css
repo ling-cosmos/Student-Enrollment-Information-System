@@ -384,7 +384,7 @@ td small {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(22, 74, 65, 0.6);
+  background: rgb(0 0 0 / 50%);
   display: grid;
   place-items: center;
   z-index: 50;
@@ -553,91 +553,6 @@ textarea {
   .signin-brand { display: none; }
   .signin-mobile { display: flex; font-weight: 700; margin-bottom: 24px; color: var(--brown); }
 }
-.chatbot {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 40;
-}
-.chat-launch {
-  border: 0;
-  background: var(--brown);
-  color: #fff;
-  border-radius: 999px;
-  padding: 13px 18px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-weight: 700;
-  box-shadow: var(--shadow);
-}
-.chat-launch svg {
-  width: 20px;
-}
-.chat-panel {
-  width: min(390px, calc(100vw - 32px));
-  height: min(570px, calc(100vh - 100px));
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: var(--shadow);
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  overflow: hidden;
-}
-.chat-panel > header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--ink);
-  color: #fff;
-  padding: 15px;
-}
-.chat-panel header span {
-  display: grid;
-}
-.chat-panel header small {
-  color: #b9d5ae;
-}
-.chat-panel header button {
-  margin-left: auto;
-  border: 0;
-  background: transparent;
-  color: #fff;
-}
-.chat-messages {
-  padding: 15px;
-  overflow: auto;
-  background: #edf4e8;
-}
-.chat-messages p {
-  max-width: 85%;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: #fff;
-  border: 1px solid var(--line);
-  font-size: 0.82rem;
-}
-.chat-messages .user {
-  margin-left: auto;
-  background: var(--brown);
-  color: #fff;
-}
-.chat-panel > form {
-  display: flex;
-  padding: 12px;
-  gap: 8px;
-}
-.chat-panel form button {
-  width: 42px;
-  border: 0;
-  border-radius: 9px;
-  background: var(--caramel);
-  color: #fff;
-}
-.chat-panel form svg {
-  width: 18px;
-}
 @media (max-width: 900px) {
   .app-shell {
     grid-template-columns: 76px 1fr;
@@ -724,10 +639,6 @@ textarea {
   }
   .login-card {
     padding: 28px;
-  }
-  .chatbot {
-    bottom: 78px;
-    right: 14px;
   }
 }
 
@@ -854,13 +765,13 @@ textarea {
 .app-shell td { border-color: var(--line); font-size: .79rem; }.app-shell tbody tr:hover { background: var(--field); }
 .app-shell input, .app-shell select, .app-shell textarea { background: var(--field); color: var(--ink); border-color: var(--line); }.app-shell label { color: var(--ink); }
 .app-shell .badge.active, .app-shell .badge.enrolled { background: #9dc88d22; }.app-shell .badge.inactive, .app-shell .badge.dropped { background: #c16a6a22; }.app-shell .badge.graduated, .app-shell .badge.completed { color: #9dc88d; background: #9dc88d22; }
-.app-shell .button.primary, .app-shell .chat-launch, .app-shell .chat-panel form button { background: var(--accent); color: #164a41; }.app-shell .chat-panel > header { background: var(--paper); color: var(--ink); }.app-shell .chat-panel header button { color: var(--ink); }.app-shell .chat-messages { background: var(--field); }.app-shell .chat-messages p { background: var(--paper); }.app-shell .chat-messages .user { background: var(--accent); color: #164a41; }
+.app-shell .button.primary { background: var(--accent); color: #164a41; }
 .app-shell :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .app-shell .page-head .eyebrow { display: none; }.app-shell .page-head h1 { font-size: 1.8rem; }
 @media(min-width:1500px) { .app-shell { padding: 24px; gap: 26px; grid-template-columns: 240px minmax(0,1fr); }.sidebar { top:24px; height:calc(100vh - 48px); }.metric-card { padding:24px; }.course-chart { height:290px; } }
 @media(max-width:1150px) { .topbar { gap: 12px; }.topbar-greeting small { display:none; }.profile-summary > span:last-child { display:none; }.metric-card { padding:16px; }.metric-card h2 { font-size:.8rem; }.metric-card header { gap:5px; }.metric-icon { width:30px; height:30px; }.analytics-grid { grid-template-columns: minmax(0,1.7fr) minmax(240px,1fr); } }
 @media(max-width:900px) { .app-shell { grid-template-columns:76px minmax(0,1fr); padding:12px; gap:14px; }.sidebar { top:12px; height:calc(100vh - 24px); padding:12px 8px; }.sidebar-brand { padding:8px; justify-content:center; }.sidebar-brand > span:last-child, .sidebar nav a span, .sidebar-signout span, .nav-caption { display:none; }.sidebar nav { margin-top:20px; }.sidebar nav a { font-size:0; padding:12px 8px; }.sidebar-signout { justify-content:center; margin-top:auto; }.sidebar-foot { display:none; }.content { padding:20px 0; }.analytics-grid, .dashboard-grid { grid-template-columns:1fr; }.global-search { width:30%; }.metric-card header { margin-bottom:18px; }.overview-heading { align-items:flex-start; }.term-label { max-width:220px; }.capacity-details { margin-top:12px; }.capacity-gauge { width:260px; }.topbar-greeting strong { font-size:.85rem; } }
-@media(max-width:600px) { .app-shell { display:block; padding:10px; }.sidebar { position:fixed; height:66px; inset:auto 0 0; border-radius:0; padding:7px; z-index:30; }.sidebar-brand, .sidebar-signout, .sidebar-foot { display:none; }.sidebar nav { margin:0; gap:4px; }.sidebar nav a { padding:11px; }.topbar { padding:10px 12px; height:auto; min-height:66px; flex-wrap:wrap; gap:10px; }.topbar .topbar-greeting { flex:1; }.topbar .profile-summary { display:none; }.global-search { order:4; width:100%; height:36px; }.topbar-tools .icon-button { width:32px; height:32px; }.content { padding:22px 0 100px; }.overview-heading { flex-direction:column; gap:12px; }.term-label { max-width:100%; }.stats-grid { grid-template-columns:1fr 1fr; gap:10px; }.metric-card { padding:14px 12px; }.metric-card header { margin-bottom:18px; }.metric-card h2 { font-size:.78rem; }.metric-value { font-size:1.9rem; }.metric-card p { min-height:30px; font-size:.69rem; }.metric-icon { width:27px; height:27px; flex-shrink:0; }.metric-icon svg { width:16px; }.analytics-grid { gap:0; }.performance-card > header { align-items:flex-start; flex-direction:column; gap:10px; }.chart-plot { gap:4px; }.chart-course { font-size:.58rem; }.course-chart { padding-right:12px; }.record-heading { padding:16px!important; }.record-heading h2 { font-size:.95rem; }.app-shell th, .app-shell td { padding:12px 10px; }.chatbot { bottom:80px; }.chat-launch { padding:11px 14px; } }
+@media(max-width:600px) { .app-shell { display:block; padding:10px; }.sidebar { position:fixed; height:66px; inset:auto 0 0; border-radius:0; padding:7px; z-index:30; }.sidebar-brand, .sidebar-signout, .sidebar-foot { display:none; }.sidebar nav { margin:0; gap:4px; }.sidebar nav a { padding:11px; }.topbar { padding:10px 12px; height:auto; min-height:66px; flex-wrap:wrap; gap:10px; }.topbar .topbar-greeting { flex:1; }.topbar .profile-summary { display:none; }.global-search { order:4; width:100%; height:36px; }.topbar-tools .icon-button { width:32px; height:32px; }.content { padding:22px 0 100px; }.overview-heading { flex-direction:column; gap:12px; }.term-label { max-width:100%; }.stats-grid { grid-template-columns:1fr 1fr; gap:10px; }.metric-card { padding:14px 12px; }.metric-card header { margin-bottom:18px; }.metric-card h2 { font-size:.78rem; }.metric-value { font-size:1.9rem; }.metric-card p { min-height:30px; font-size:.69rem; }.metric-icon { width:27px; height:27px; flex-shrink:0; }.metric-icon svg { width:16px; }.analytics-grid { gap:0; }.performance-card > header { align-items:flex-start; flex-direction:column; gap:10px; }.chart-plot { gap:4px; }.chart-course { font-size:.58rem; }.course-chart { padding-right:12px; }.record-heading { padding:16px!important; }.record-heading h2 { font-size:.95rem; }.app-shell th, .app-shell td { padding:12px 10px; } }
 @media(prefers-reduced-motion:reduce) { *, *::before, *::after { transition:none!important; animation:none!important; scroll-behavior:auto!important; } }
 
 .topbar .mobile-signout { display: none; }
@@ -930,7 +841,7 @@ textarea {
 .topbar { border-bottom: 1px solid var(--line); }
 .content { padding: 24px; }
 .app-shell .card, .metric-card, .course-card { background: var(--paper); border-radius: 14px; box-shadow: none; }
-.app-shell .button.primary, .app-shell .chat-launch, .app-shell .chat-panel form button {
+.app-shell .button.primary {
   background: var(--brown);
   color: var(--on-primary);
 }
@@ -970,3 +881,6 @@ textarea {
   .seat-warnings a { grid-template-columns: minmax(0,1fr) auto; }
   .seat-warnings progress { grid-row: 2; grid-column: 1 / -1; }
 }
+.request-row { padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.request-row p { margin: 6px 0; color: var(--muted); }
+.request-row .inline-form { padding: 12px 0 0; align-items: end; }

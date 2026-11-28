@@ -1,4 +1,4 @@
-export type Role = "admin" | "registrar" | "viewer";
+export type Role = "admin" | "registrar" | "viewer" | "student";
 export type StudentStatus = "Active" | "Inactive" | "Graduated" | "Dropped";
 export type EnrollmentStatus = "Enrolled" | "Dropped" | "Completed";
 
