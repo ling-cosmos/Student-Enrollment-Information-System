@@ -1,4 +1,5 @@
 .app-shell.theme-light, .signin.theme-light {
+  --accent: #C8775A;
   --canvas: #F2ECDF;
   --paper: #fff;
   --ink: #1F3A5F;
@@ -12,17 +13,31 @@
   --gauge-track: #8EADCF;
 }
 .app-shell.theme-dark, .signin.theme-dark {
-  --canvas: #0d1a2b;
-  --paper: #172c45;
-  --ink: #eef4fb;
-  --brown: #abc8e7;
-  --line: #435a74;
-  --muted: #bfd0e2;
-  --field: #162a42;
-  --header: #263f5e;
-  --sidebar: #11243a;
+  --canvas: #06203C;
+  --canvas-middle: #061E37;
+  --canvas-bottom: #061C35;
+  --grid-line: #0A223D;
+  --grid-dot: #4F7494;
+  --sidebar: #08243F;
+  --header: var(--sidebar);
+  --paper: #0A2745;
+  --field: #0F3050;
+  --line: #1B4264;
+  --gauge-track: var(--grid-dot);
+  --ink: #FFFFFF;
+  --muted: #CFDDEB;
+  --brown: #ABC8E7;
   --on-primary: #132740;
-  --gauge-track: #526d89;
+  --menu-active: #8EADCF;
+  --menu-ink: #1F3A5F;
+  --accent: #C8775A;
+  --accent-ink: #1A1A1A;
+  background-image:
+    radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 1.5px),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--canvas), var(--canvas-middle) 50%, var(--canvas-bottom));
+  background-size: 152px 152px, 38px 38px, 38px 38px, 100% 100%;
 }
 .app-shell, .signin {
   --accent: #C8775A;
@@ -51,17 +66,20 @@
 .app-shell .topbar-greeting small, .app-shell .profile-summary small {color:var(--ink);}
 .app-shell :is(.card,.metric-card,.stat-card,.course-card,.modal) {border-radius:12px;}
 .app-shell .cs-panel, .signin-brand {
-  background:var(--sidebar); color:#fff;
+  background:var(--sidebar); color:var(--ink);
+}
+.theme-light .cs-panel, .signin.theme-light .signin-brand {
+  color:#fff;
   --muted:#dde8f4; --ink:#fff; --paper:#294667; --field:#334f71; --line:#58718b;
 }
 .cs-brand svg, .signin-brand .signin-kicker, .signin-brand .signin-story li svg {color:#bfd4eb;}
 .cs-panel .cs-item {border-radius:8px;}
-.cs-panel a.cs-item.active {background:#8EADCF;color:#1F3A5F;box-shadow:inset 4px 0 #C8775A;}
+.cs-panel a.cs-item.active {background:var(--menu-active,#8EADCF);color:var(--menu-ink,#1F3A5F);box-shadow:inset 4px 0 var(--accent);}
 .cs-panel a.cs-item.active svg {color:inherit;}
 .cs-panel .cs-name b, .app-shell .badge, .app-shell .button:not(.primary), .app-shell .seat-low, .app-shell .seat-full {
-  background:#C8775A; color:#1A1A1A; border-color:transparent;
+  background:var(--accent); color:var(--accent-ink,#1A1A1A); border-color:transparent;
 }
-.app-shell .badge[class] {background:#C8775A;color:#1A1A1A;}
+.app-shell .badge[class] {background:var(--accent);color:var(--accent-ink,#1A1A1A);}
 .app-shell .metric-icon[class] {background:var(--header);color:var(--ink);}
 .app-shell .cs-small {padding-inline:10px;}
 .app-shell .icon-button, .app-shell .text-button {color:var(--ink);}
@@ -78,3 +96,97 @@
 .app-shell .cs-avatar i {background:#8EADCF;}
 .app-shell .progress span {background:var(--brown);}
 .app-shell .profile-summary strong {color:var(--ink);}
+
+/* Shared page rhythm and controls */
+.workspace .content {max-width:1440px; padding:clamp(20px,3vw,48px);}
+.workspace :is(.page-head,.overview-heading) h1, .signin-panel h1 {
+  font-family:Georgia, "Times New Roman", serif;
+  font-size:clamp(1.9rem,3.2vw,3.1rem);
+  font-weight:500;
+  line-height:1.12;
+  letter-spacing:-.035em;
+}
+.workspace .page-head {margin-bottom:24px;}
+.workspace .page-head p {line-height:1.6; margin-top:6px;}
+.workspace .card {border-color:color-mix(in srgb,var(--line) 70%,var(--paper));}
+.workspace .card > header {padding:17px 20px;}
+.workspace .card h2 {font-size:1rem; line-height:1.4;}
+.app-shell .record-heading a {color:var(--brown); white-space:nowrap;}
+.workspace .topbar-tools a {text-decoration:none; padding:6px 2px;}
+.workspace .topbar-tools a:hover {text-decoration:underline; text-underline-offset:4px;}
+.app-shell .cs-nav > p {font-size:.64rem; letter-spacing:.11em;}
+.app-shell .cs-item {gap:12px;}
+.app-shell .cs-item svg {stroke-width:1.65;}
+.workspace th {font-weight:650;}
+.workspace td {line-height:1.5;}
+.workspace .table-wrap tbody tr:hover {background:color-mix(in srgb,var(--header) 10%,var(--paper));}
+.app-shell .course-card:hover {transform:none; border-color:var(--brown);}
+.app-shell .modal, .signin-panel {box-shadow:0 12px 40px rgb(10 26 44 / 12%);}
+.app-shell .modal > header {padding-bottom:16px; border-bottom:1px solid var(--line);}
+.app-shell :is(input,textarea,select):focus-visible, .signin input:focus-visible {
+  outline:2px solid var(--brown); outline-offset:2px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .workspace :is(button,a,input,select,textarea), .signin input {transition:background-color .15s,border-color .15s,box-shadow .15s;}
+  .workspace .button:hover {box-shadow:0 2px 7px rgb(10 26 44 / 18%);}
+  .modal {animation:seis-dialog-in .16s ease-out;}
+  @keyframes seis-dialog-in {from {opacity:0;transform:translateY(5px);} to {opacity:1;transform:none;}}
+}
+
+/* Current semester */
+.registrar-overview {gap:24px;}
+.overview-heading .semester-line {
+  display:flex; align-items:center; gap:8px;
+  margin:0 0 10px; font-size:.83rem; color:var(--muted);
+}
+.semester-line svg {width:16px; height:16px;}
+.semester-metrics {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0;
+  background:var(--sidebar); color:white; border-radius:12px; padding:24px 0;
+  border:1px solid color-mix(in srgb,var(--sidebar) 72%,#8EADCF);
+}
+.semester-metrics > div {padding:0 clamp(16px,2.4vw,36px);}
+.semester-metrics > div + div {border-inline-start:1px solid #8eadcf66;}
+.semester-metrics dt {display:flex; align-items:center; gap:9px; color:#e0eafa; font-size:.88rem;}
+.semester-metrics dt svg {width:18px;height:18px;color:#8EADCF;flex:none;}
+.semester-metrics dd {margin:12px 0 0; font-size:clamp(2.2rem,3.7vw,3.6rem); letter-spacing:-.045em; line-height:1; font-variant-numeric:tabular-nums;}
+.semester-detail {display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr);align-items:start;gap:20px;}
+.semester-detail .record-heading {flex-wrap:wrap;min-height:65px;}
+.semester-detail .record-heading select {width:auto;max-width:100%;font-size:.79rem;padding:6px 8px;}
+.course-occupancy {list-style:none;padding:0 20px;margin:0;max-height:28rem;overflow-y:auto;}
+.course-occupancy li + li {border-top:1px solid var(--line);}
+.course-occupancy a {display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 12px;padding:16px 0;text-decoration:none;color:var(--ink);}
+.course-occupancy a:hover strong {text-decoration:underline;}
+.course-occupancy small {display:block;margin-top:3px;color:var(--muted);}
+.course-occupancy progress {width:100%;grid-column:1/-1;height:6px;border:0;border-radius:4px;overflow:hidden;appearance:none;background:var(--gauge-track);}
+.course-occupancy progress::-webkit-progress-bar {background:var(--gauge-track);}
+.course-occupancy progress::-webkit-progress-value {background:var(--brown);}
+.course-occupancy progress::-moz-progress-bar {background:var(--brown);}
+.course-occupancy progress.near-full::-webkit-progress-value {background:var(--accent);}
+.course-occupancy progress.near-full::-moz-progress-bar {background:var(--accent);}
+.seat-total {font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums;}
+@media(max-width:1150px) {.semester-detail {grid-template-columns:minmax(0,1fr);}}
+@media(max-width:600px) {
+  .workspace .content {padding:22px 14px 42px;}
+  .semester-metrics {grid-template-columns:1fr;padding:0 16px;}
+  .semester-metrics > div {display:flex;align-items:center;justify-content:space-between;padding:14px 0;}
+  .semester-metrics > div + div {border-inline-start:none;border-top:1px solid #8eadcf66;}
+  .semester-metrics dd {margin:0;font-size:1.9rem;}
+  .registrar-overview, .semester-detail {gap:16px;}
+}
+
+.workspace a.button {text-decoration:none;}
+.signin-story h2 {font-family:Georgia,serif;font-weight:500;font-size:clamp(2.3rem,4vw,4.2rem);letter-spacing:-.035em;}
+.signin-panel .form-stack {margin-bottom:0;}
+
+.theme-dark .cs-user, .app-shell.theme-dark th {background-color:var(--field);}
+.theme-dark .cs-avatar i {background-color:var(--grid-dot);}
+.app-shell.theme-dark :is(table,.semester-metrics) {background-color:var(--paper);color:var(--ink);}
+.theme-dark .workspace .card, .theme-dark .semester-metrics,
+.theme-dark .semester-metrics > div + div {border-color:var(--line);}
+.theme-dark .semester-metrics dt, .theme-dark .cs-brand svg,
+.signin.theme-dark .signin-brand .signin-kicker {color:var(--muted);}
+.theme-dark .semester-metrics dt svg {color:var(--menu-active);}
+.theme-dark .progress {background-color:var(--gauge-track);}
+.theme-dark input::placeholder, .theme-dark textarea::placeholder {color:var(--muted);opacity:1;}
+.theme-dark .alert.error {background-color:var(--field);border-color:var(--accent);color:var(--ink);}

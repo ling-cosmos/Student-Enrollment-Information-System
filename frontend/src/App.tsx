@@ -1,21 +1,16 @@
-import { AccountLog, EnrollmentPortal, ViewerOverview } from "./EnrollmentPortal";
+import { AccountLog, EnrollmentPortal } from "./EnrollmentPortal";
 import { routesFor } from "./navigation";
 import { AcademicPage, ReportPage } from "./AcademicPages";
-import { WorkspaceSidebar } from "./WorkspaceSidebar";
+import { TopNavigation } from "./TopNavigation";
+import { ChangePasswordModal, PasswordField } from "./Password";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Check, LockKeyhole, ArrowUpRight, GraduationCap, KeyRound, LogOut, Moon, Plus, Search, Sun, X } from "lucide-react";
+import { CalendarDays, ClipboardList, BookOpen, Users, ArrowUpRight, GraduationCap, KeyRound, LogOut, Moon, Plus, Search, Sun, X } from "lucide-react";
 import { api, Course, Profile, Student, supabase } from "./lib";
 
 type DashboardData = { stats:{enrolledStudents:number;activeStudents:number;available:number;enrollments:number;capacity:number;occupied:number}; activeSemester?:{id:number;name:string;academic_years?:{year_label:string}}; recentEnrollments:{id:number;enrolled_at:string;students:{first_name:string;last_name:string};courses:{course_code:string}}[]; courseCounts:(Course&{enrolled_count:number})[] };
 type Meta = { years:any[]; semesters:any[]; students:Student[]; courses:Course[] };
 const fmt = (date:string) => new Intl.DateTimeFormat("en-US",{dateStyle:"medium"}).format(new Date(date));
-
-function preferredTheme() {
-  const saved = localStorage.getItem("seis-theme");
-  if (saved === "light" || saved === "dark") return saved;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
 
 function Login() {
   const navigate = useNavigate();
@@ -41,30 +36,25 @@ function Login() {
     }
   }
 
-  return <main className={`signin theme-${preferredTheme()}`}>
+  return <main className="signin theme-light">
     <aside className="signin-brand">
-      <div className="signin-identity"><GraduationCap/><span><strong>SEIS</strong><small>University of Mindanao</small></span></div>
+      <div className="signin-identity"><strong>SEIS</strong></div>
       <div className="signin-story">
-        <p className="signin-kicker">Academic administration</p>
-        <h2>Student &amp; Enrollment<br/>Information System</h2>
-        <p>University of Mindanao</p>
-        <ul>{["Student and course records", "Student and staff portals", "Live enrollment insights"].map(label =>
-          <li key={label}><Check size={16}/>{label}</li>)}</ul>
+        <GraduationCap className="cap-tile"/><p className="signin-kicker">Academic administration</p>
+        <h2>Student &amp; Enrollment<br/><em>Information System</em></h2>
       </div>
-      <small>© {new Date().getFullYear()} University of Mindanao · Registrar’s Office</small>
     </aside>
     <section className="signin-panel">
-      <div className="signin-mobile"><GraduationCap/> SEIS</div>
-      <p className="signin-kicker">Academic administration</p>
+
       <h1>Welcome to SEIS</h1>
-      <p>Sign in with your University of Mindanao account.</p>
+      <p>Sign in with your account.</p>
       {error && <div role="alert" className="alert error">{error}</div>}
       <form onSubmit={submit} className="form-stack">
-        <label>Email<input type="email" name="email" autoComplete="username" placeholder="you@umindanao.edu.ph" required/></label>
-        <label>Password<input type="password" name="password" autoComplete="current-password" placeholder="••••••••" required/></label>
+        <label>Email<input type="email" name="email" autoComplete="username" placeholder="name@umindanao.edu.ph" required/></label>
+        <PasswordField label="Password" name="password" current/>
         <button className="button primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
-      <small className="signin-security"><LockKeyhole size={16}/> Secure authentication by Supabase</small>
+
     </section>
   </main>;
 }
@@ -72,11 +62,9 @@ function Login() {
 function Shell({profile}:{profile:Profile}) {
   const staff = profile.role === "admin" || profile.role === "registrar";
   const [changingPassword,setChangingPassword]=useState(false);
-  const [theme,setTheme]=useState(preferredTheme);
   const nav=useNavigate();
-  useEffect(()=>{localStorage.setItem("seis-theme",theme)},[theme]);
   function page(path:string) {
-    if (path === "/dashboard") return staff ? <Dashboard profile={profile}/> : profile.role === "student" ? <EnrollmentPortal student/> : <ViewerOverview/>;
+    if (path === "/dashboard") return profile.role === "student" ? <EnrollmentPortal student/> : <Dashboard profile={profile}/>;
     if (path === "/my/password") return <ChangePasswordModal onClose={()=>nav("/dashboard")}/>;
     if (path.startsWith("/my/")) return <AcademicPage path={path}/>;
     if (path.startsWith("/reports/")) return <ReportPage path={path}/>;
@@ -86,12 +74,7 @@ function Shell({profile}:{profile:Profile}) {
     if (path.startsWith("/users")) return <UsersPage/>;
     return <SettingsPage/>;
   }
-  return <div className={`app-shell theme-${theme}`}><WorkspaceSidebar profile={profile} onPassword={() => setChangingPassword(true)}/><div className="workspace"><header className="topbar">
-    <div className="topbar-greeting"><strong>{profile.role === "student" ? "SEIS Student Portal" : "University of Mindanao"}</strong><small>Student &amp; Enrollment Information System</small></div>
-    {staff && <form className="global-search" role="search" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);nav(`/students?search=${encodeURIComponent(String(f.get("search")||""))}`)}}><Search/><input name="search" aria-label="Search students" placeholder="Search students…"/><kbd>↵</kbd></form>}
-    <div className="topbar-tools">{staff && <NavLink to="/requests">Enrollment requests</NavLink>}{profile.role==="admin" && <NavLink to="/settings">Settings</NavLink>}<div className="topbar-icons"><button className="icon-button" onClick={()=>setTheme(theme==="dark"?"light":"dark")} aria-label={`Switch to ${theme==="dark"?"light":"dark"} theme`} title="Toggle theme">{theme==="dark"?<Sun/>:<Moon/>}</button><button className="icon-button" onClick={()=>setChangingPassword(true)} aria-label="Change password" title="Change password"><KeyRound/></button><button className="icon-button mobile-signout" onClick={()=>supabase.auth.signOut()} aria-label="Sign out" title="Sign out"><LogOut/></button></div></div>
-    <div className="profile-summary"><span className="profile-avatar">{profile.full_name.slice(0,1)}</span><span><strong>{profile.full_name}</strong><small>{profile.role}</small></span></div>
-  </header><main className="content"><Routes>
+  return <div className="app-shell theme-light"><div className="workspace"><TopNavigation profile={profile} onPassword={()=>setChangingPassword(true)}/><main className="content"><Routes>
     {routesFor(profile.role).map(({path}) => <Route key={path} path={path} element={<section key={path}>{page(path)}</section>}/>)}
     {profile.role !== "student" && <><Route path="/enrollments" element={<EnrollmentsPage profile={profile}/>}/><Route path="/reports" element={<Reports/>}/></>}
     {staff && <Route path="/requests" element={<EnrollmentPortal student={false}/>}/>}
@@ -99,49 +82,75 @@ function Shell({profile}:{profile:Profile}) {
     <Route path="*" element={<Navigate replace to="/dashboard"/>}/></Routes></main></div>{changingPassword&&<ChangePasswordModal onClose={()=>setChangingPassword(false)}/>}</div>
 }
 
-function ChangePasswordModal({onClose}:{onClose:()=>void}){const[error,setError]=useState("");const[success,setSuccess]=useState("");const[busy,setBusy]=useState(false);async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setError("");setSuccess("");const form=new FormData(e.currentTarget);const formElement=e.currentTarget;const password=String(form.get("password")||"");const confirm=String(form.get("confirm")||"");if(password.length<8){setError("Use at least 8 characters.");return}if(password!==confirm){setError("Passwords do not match.");return}setBusy(true);const{error}=await supabase.auth.updateUser({password});setBusy(false);if(error)setError(error.message);else{setSuccess("Password updated successfully.");formElement.reset()}}return <Modal title="Change password" onClose={onClose}><ErrorBox error={error}/>{success&&<div className="alert success">{success}</div>}<form onSubmit={submit} className="form-stack"><label>New password<input type="password" name="password" minLength={8} autoComplete="new-password" required/></label><label>Confirm new password<input type="password" name="confirm" minLength={8} autoComplete="new-password" required/></label><button className="button primary" disabled={busy}>{busy?"Updating…":"Update password"}</button></form></Modal>}
-
-function PageHead({title,subtitle,action}:{title:string;subtitle:string;action?:React.ReactNode}){return <header className="page-head"><div><p className="eyebrow">SEIS workspace</p><h1>{title}</h1><p>{subtitle}</p></div>{action}</header>}
+function PageHead({title,subtitle,action}:{title:string;subtitle:string;action?:React.ReactNode}){return <header className="page-head"><div><h1>{title}</h1><p>{subtitle}</p></div>{action}</header>}
 function Loading(){return <div className="loading">Loading records…</div>}
 function ErrorBox({error}:{error:string}){return error?<div className="alert error">{error}</div>:null}
-function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:React.ReactNode}){return <div className="modal-backdrop"><section className="modal"><header><h2>{title}</h2><button className="icon-button" onClick={onClose}><X/></button></header>{children}</section></div>}
+function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:React.ReactNode}){return <div className="modal-backdrop"><section className="modal"><header><h2>{title}</h2><button className="icon-button" aria-label="Close dialog" onClick={onClose}><X/></button></header>{children}</section></div>}
+
+function useEntranceProgress(ready:boolean) {
+  const [reduce] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)"));
+  const [progress,setProgress] = useState(reduce.matches ? 1 : 0);
+  useEffect(() => {
+    if (!ready) return;
+    let frame = 0;
+    const start = performance.now();
+    function tick(now:number) {
+      const t = reduce.matches ? 1 : Math.min(1,(now-start)/680);
+      setProgress(1-(1-t)**3);
+      if (t<1) frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [ready, reduce]);
+  return progress;
+}
 
 function Dashboard({profile}:{profile:Profile}) {
   const [data,setData] = useState<DashboardData>();
+  const [capacityFilter,setCapacityFilter] = useState("all");
   const [error,setError] = useState("");
   useEffect(() => { api<DashboardData>("/api/dashboard").then(setData).catch(e => setError(e.message)); }, []);
+  const filled = useEntranceProgress(Boolean(data));
   if (!data) return <><PageHead title="Enrollment overview" subtitle=""/>{error ? <ErrorBox error={error}/> : <Loading/>}</>;
   const {stats,activeSemester:term} = data;
   const canEnroll = Boolean(term) && profile.role !== "viewer";
   const roster = term ? `/enrollments?semester=${term.id}` : "/enrollments";
-  const warnings = data.courseCounts.filter(c => c.enrolled_count >= c.capacity * 0.8);
+  const courses = data.courseCounts.filter(course => capacityFilter === "all" || course.enrolled_count >= course.capacity * 0.8);
   const metrics = [
-    {label:"Students enrolled", value:stats.enrolledStudents, note:"Distinct students this semester"},
-    {label:"Course enrollments", value:stats.enrollments, note:"One per student and course"},
-    {label:"Seats available", value:stats.available, note:stats.capacity ? `${Math.round(100*stats.occupied/stats.capacity)}% of active course seats filled` : "No active course seats"}
+    {label:"Students enrolled", value:stats.enrolledStudents, icon:Users},
+    {label:"Course enrollments", value:stats.enrollments, icon:ClipboardList},
+    {label:"Seats available", value:stats.available, icon:BookOpen}
   ];
-  return <div className="dashboard-overview registrar-overview">
+  return <div className="registrar-overview">
     <header className="overview-heading">
-      <div><h1>Enrollment overview</h1><p>{term ? `${term.name} · ${term.academic_years?.year_label}` : "No active semester"}</p></div>
-      <NavLink className="button primary" to={canEnroll ? roster+"&action=enroll" : roster}>{canEnroll ? "Enroll student" : "View enrollments"}</NavLink>
+      <div><p className="semester-line">{term ? [term.name,term.academic_years?.year_label].filter(Boolean).join(" · ") : "No active semester"}</p>
+        <h1>Enrollment <em>overview.</em></h1></div>
+      <NavLink className="button primary" to={canEnroll ? roster+"&action=enroll" : roster}>
+        {canEnroll && <Plus aria-hidden="true"/>}{canEnroll ? "Enroll student" : "View enrollments"}
+      </NavLink>
     </header>
     {term ? <>
-      <div className="stats-grid">{metrics.map(m => <article className="metric-card" key={m.label}><h2>{m.label}</h2><strong className="metric-value">{m.value.toLocaleString()}</strong><p>{m.note}</p></article>)}</div>
-      <Card title="Courses near capacity">
-        {warnings.length ? <ul className="seat-warnings">{warnings.map(c => {
-          const remaining = c.capacity - c.enrolled_count;
-          return <li key={c.id}><NavLink to={`${roster}&course=${c.id}&status=Enrolled`}>
-            <span><strong>{c.course_code}</strong> {c.course_name}</span>
-            <progress value={Math.min(c.enrolled_count,c.capacity)} max={c.capacity} aria-label={`${c.enrolled_count} of ${c.capacity} seats filled`}/>
-            <span className={remaining <= 0 ? "seat-full" : "seat-low"}>{remaining <= 0 ? "Full" : `${remaining} ${remaining === 1 ? "seat" : "seats"} left`}</span>
-          </NavLink></li>;
-        })}</ul> : <p className="capacity-note">No active courses are at or above 80% capacity.</p>}
-      </Card>
-      <section className="card"><header className="record-heading"><h2>Recent enrollments</h2><NavLink to={roster}>View semester roster <ArrowUpRight/></NavLink></header>
-        <Table heads={["Student","Course","Enrolled at"]}>{data.recentEnrollments.length ? data.recentEnrollments.map(e =>
-          <tr key={e.id}><td>{e.students.last_name}, {e.students.first_name}</td><td>{e.courses.course_code}</td><td><time dateTime={e.enrolled_at}>{new Date(e.enrolled_at).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}</time></td></tr>
-        ) : <tr><td colSpan={3}>No enrollments this semester.</td></tr>}</Table>
-      </section>
+      <dl className="semester-metrics">{metrics.map(({label,value}) =>
+        <div key={label}><dt>{label}</dt><dd>{Math.round(filled * value).toLocaleString()}</dd></div>
+      )}</dl>
+      <div className="semester-detail">
+        <section className="card"><header className="record-heading"><h2>Course capacity</h2>
+          <select aria-label="Filter course capacity" value={capacityFilter} onChange={event => setCapacityFilter(event.target.value)}>
+            <option value="all">All courses</option><option value="near">80% full or higher</option>
+          </select></header>
+          {courses.length ? <ul className="course-occupancy">{courses.map(course => {
+            const near = course.enrolled_count >= course.capacity * 0.8;
+            return <li key={course.id}><NavLink title={course.course_name} to={roster+"&course="+course.id+"&status=Enrolled"}>
+              <span><strong>{course.course_code}</strong></span>
+              <span className="seat-total">{course.enrolled_count} / {course.capacity} seats</span>
+              <progress className={near?"near-full":undefined} max={course.capacity} value={filled * course.enrolled_count} aria-label={course.course_code+" seats filled"}/>
+            </NavLink></li>;
+          })}</ul> : <p className="capacity-note">{capacityFilter === "all" ? "No active courses this semester." : "No courses are at or above 80% capacity."}</p>}
+        </section>
+        {profile.role !== "viewer" && <section className={"card recent-card"+(data.recentEnrollments.length?"":" empty")}><h2>Recent enrollments</h2>
+          {data.recentEnrollments.length ? <ul>{data.recentEnrollments.map(e=><li key={e.id}><strong>{e.students.first_name} {e.students.last_name}</strong><span>{e.courses.course_code} · {fmt(e.enrolled_at)}</span></li>)}</ul> : <><p>No enrollments this semester.</p>{canEnroll && <NavLink className="button primary" to={roster+"&action=enroll"}>Enroll the first student</NavLink>}</>}
+      </section>}
+      </div>
     </> : <p>An administrator can activate a semester in Settings to show enrollment and seat availability.</p>}
   </div>;
 }
