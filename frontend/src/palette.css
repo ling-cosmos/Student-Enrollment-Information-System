@@ -1,16 +1,16 @@
 .app-shell.theme-light, .signin.theme-light {
-  --accent: #C8775A;
-  --canvas: #F2ECDF;
-  --paper: #fff;
-  --ink: #1F3A5F;
-  --brown: #1F3A5F;
-  --line: #bdc7d1;
-  --muted: #435971;
-  --field: #fff;
-  --header: #8EADCF;
-  --sidebar: #1F3A5F;
-  --on-primary: #fff;
-  --gauge-track: #8EADCF;
+  --accent: var(--theme-accent);
+  --canvas: var(--theme-canvas);
+  --paper: var(--theme-white);
+  --ink: var(--theme-ink);
+  --brown: var(--theme-ink);
+  --line: var(--theme-border);
+  --muted: var(--theme-muted);
+  --field: var(--theme-white);
+  --header: var(--soft-blue);
+  --sidebar: var(--theme-ink);
+  --on-primary: var(--theme-white);
+  --gauge-track: var(--soft-blue);
 }
 .app-shell.theme-dark, .signin.theme-dark {
   --canvas: #06203C;

@@ -6,12 +6,12 @@
   margin-right: 7px;
 }
 .alert.success {
-  background: #e6f0e3;
+  background: var(--enrolled-surface);
   color: var(--green);
   border: 1px solid #c9dec3;
 }
 :root {
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: var(--theme-ui-font);
   color: #164a41;
   background: #f3f7f0;
   font-synthesis: none;
@@ -50,7 +50,7 @@ p {
 }
 h1,
 h2 {
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: var(--theme-ui-font);
 }
 .app-shell {
   min-height: 100vh;
@@ -306,18 +306,18 @@ td small {
 }
 .badge.active,
 .badge.enrolled {
-  background: #e6f0e3;
+  background: var(--enrolled-surface);
   color: var(--green);
 }
 .badge.inactive,
 .badge.dropped {
-  background: #f4e4e1;
+  background: var(--dropped-surface);
   color: var(--red);
 }
 .badge.graduated,
 .badge.completed {
-  background: #e7eaf2;
-  color: #4f5c84;
+  background: var(--completed-surface);
+  color: var(--completed-ink);
 }
 .toolbar {
   height: 48px;
@@ -500,7 +500,7 @@ textarea {
   margin-bottom: 18px;
 }
 .alert.error {
-  background: #f4e4e1;
+  background: var(--dropped-surface);
   color: var(--red);
   border: 1px solid #e9c7c1;
 }

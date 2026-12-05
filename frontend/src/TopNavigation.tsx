@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { Bell, BookOpen, BookPlus, CalendarDays, ChartColumn, ChevronDown, ClipboardList, ClipboardPlus, GraduationCap, History, KeyRound, LayoutDashboard, LogOut, Search, UserRound, UserPlus, Users, X, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, BookPlus, CalendarDays, ChartColumn, ChevronDown, ClipboardList, ClipboardPlus, GraduationCap, History, KeyRound, LayoutDashboard, LogOut, Menu, Search, UserRound, UserPlus, Users, X, type LucideIcon } from "lucide-react";
 import { routesFor } from "./navigation";
 import { api, supabase, type Profile, type Student } from "./lib";
 
@@ -74,6 +74,9 @@ const routeDetails: Record<string, {icon: LucideIcon; description: string}> = {
 
 export function TopNavigation({profile, onPassword}:{profile:Profile;onPassword:()=>void}) {
   const [panel, setPanel] = useState<string | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileTrigger = useRef<HTMLButtonElement>(null);
+  const groupNav = useRef<HTMLElement>(null);
   const [pending, setPending] = useState<number>();
   const owner = useRef<HTMLElement | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -93,7 +96,26 @@ export function TopNavigation({profile, onPassword}:{profile:Profile;onPassword:
     return () => {controller.abort();clearInterval(timer);};
   }, [staff,location.key]);
 
-  useEffect(() => {setPanel(null);}, [location.key]);
+  useEffect(() => {setPanel(null);setMobileOpen(false);}, [location.key]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!groupNav.current?.contains(target) && !mobileTrigger.current?.contains(target)) setMobileOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !panel) {
+        setMobileOpen(false);
+        mobileTrigger.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [mobileOpen, panel]);
   useEffect(() => {
     if (!panel) return;
     const outside = (event: PointerEvent | FocusEvent) => {
@@ -124,17 +146,22 @@ export function TopNavigation({profile, onPassword}:{profile:Profile;onPassword:
   function selectOption() {
     trigger.current?.focus();
     setPanel(null);
+    if (mobileOpen) mobileTrigger.current?.focus();
+    setMobileOpen(false);
   }
 
   return <header className="seis-header">
     <div className="seis-start">
-      <NavLink to="/dashboard" className="seis-brand">{profile.role === "student" ? "SEIS Student Portal" : "SEIS"}</NavLink>
+      <NavLink to="/dashboard" className="seis-brand">SEIS</NavLink>
       {staff && <StudentSearch/>}
     </div>
-    <nav className="seis-groups" aria-label="Main navigation">
+    <nav ref={groupNav} id="seis-main-navigation" className="seis-groups" aria-label="Main navigation" data-mobile-open={mobileOpen}>
       {groups.map((group, index) => {
         const options = entries.filter(entry => entry.group === group);
         const id = "seis-nav-" + index;
+        if (group === "Main" && profile.role !== "admin") return <div className="seis-group" key={group}>
+          <NavLink className="seis-dashboard-link" end to="/dashboard" onClick={selectOption}>Dashboard</NavLink>
+        </div>;
         return <div className="seis-group" key={group}>
           <button type="button" aria-expanded={panel === group} aria-controls={id}
             data-current={options.some(entry => entry.path === location.pathname)}
@@ -156,6 +183,9 @@ export function TopNavigation({profile, onPassword}:{profile:Profile;onPassword:
       })}
     </nav>
     <div className="seis-tools">
+      <button ref={mobileTrigger} type="button" className="seis-mobile-toggle" aria-label="Navigation menu"
+        aria-expanded={mobileOpen} aria-controls="seis-main-navigation"
+        onClick={() => {setPanel(null);setMobileOpen(!mobileOpen);}}><Menu aria-hidden="true"/></button>
       {staff && <NavLink className="seis-requests" to="/requests" title="Enrollment requests"
         aria-label={pending === undefined ? "Enrollment requests" : `Enrollment requests, ${pending} pending`}>
         <Bell aria-hidden="true"/>{pending !== undefined && <span className="count">{pending}</span>}
@@ -164,11 +194,15 @@ export function TopNavigation({profile, onPassword}:{profile:Profile;onPassword:
       <button type="button" aria-label="Change password" onClick={()=>{setPanel(null);onPassword();}}><KeyRound aria-hidden="true"/></button>
       <div className="seis-account">
         <button type="button" className="seis-avatar" aria-label="Account menu" aria-expanded={panel === "avatar"} aria-controls="seis-account-menu"
-          onClick={event => toggle("avatar", event.currentTarget)}>{profile.full_name.slice(0,1)}</button>
+          onClick={event => toggle("avatar", event.currentTarget)}>
+          <span className="avatar-initial" aria-hidden="true">{profile.full_name.slice(0,1)}</span>
+          <span className="seis-account-name">{profile.full_name}</span>
+          <span className="count seis-account-role">{profile.role}</span>
+        </button>
         <div id="seis-account-menu" className="account-pop" hidden={panel !== "avatar"}>
           <strong>{profile.full_name}</strong> <span className="count">{profile.role}</span>
           <small>{profile.email}</small>
-          <button type="button" onClick={() => void supabase.auth.signOut()}><LogOut aria-hidden="true"/>Sign out</button>
+          <button type="button" onClick={() => void supabase.auth.signOut()}><LogOut aria-hidden="true"/>Logout</button>
         </div>
       </div>
     </div>

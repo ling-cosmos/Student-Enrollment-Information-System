@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Badge, Loading, RecordTable } from "./WorkspaceUI";
 import { api, supabase, type Student } from "./lib";
 
 type Sheet = { columns:string[]; rows:string[][]; empty:string };
@@ -55,10 +56,16 @@ function DataPage({title,path,load}:{title:string;path:string;load:(path:string)
     return ()=>{current=false};
   },[path,load]);
   return <><header className="page-head"><h1>{title}</h1></header><section className="card">
-    {error ? <p className="alert error" role="alert">{error}</p> : !sheet ? <p className="capacity-note" role="status">Loading records…</p> :
-      !sheet.rows.length ? <p className="capacity-note">{sheet.empty}</p> :
-      <div className="table-wrap"><table><thead><tr>{sheet.columns.map(c=><th key={c}>{c}</th>)}</tr></thead>
-      <tbody>{sheet.rows.map((row,i)=><tr key={i}>{row.map((value,j)=><td key={j}>{value}</td>)}</tr>)}</tbody></table></div>}
+    {error ? <p className="alert error" role="alert">{error}</p> : !sheet ? <Loading/> :
+      path === "/my/profile" && sheet.rows.length ? <dl className="profile-details">
+        {sheet.rows.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{label === "Status" ? <Badge text={value}/> : value}</dd></div>)}
+      </dl> : <RecordTable heads={sheet.columns} label="Search records" empty={sheet.empty}
+        rows={sheet.rows.map((row,index) => {
+          const statusIndex = sheet.columns.indexOf("Status");
+          return {key:index, search:row.join(" "), status:row[statusIndex], cells:row.map((value,column) =>
+            column === statusIndex ? <Badge text={value}/> : value)};
+        })}/>}
+
   </section></>;
 }
 const titles:Record<string,string> = {

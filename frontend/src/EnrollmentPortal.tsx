@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { NavLink } from "react-router-dom";
+import { BookOpen, ClipboardList, GraduationCap, History, UserRound } from "lucide-react";
+import { Badge, Loading, Table, useToast } from "./WorkspaceUI";
 import { api } from "./lib";
 
 type Course = {course_code:string; course_name:string};
@@ -9,10 +12,10 @@ type Data = {requests:Request[]; courses?: (Course & {id:number})[]; term?: (Ter
 
 function termName(term:Term) { return term.name + " · " + term.academic_years.year_label; }
 
-export function EnrollmentPortal({student}:{student:boolean}) {
+export function EnrollmentPortal({student,firstName}:{student:boolean;firstName?:string}) {
   const [data,setData] = useState<Data>();
   const [error,setError] = useState("");
-  const [notice,setNotice] = useState("");
+  const toast = useToast();
   const [busy,setBusy] = useState(false);
   const [showHistory,setShowHistory] = useState(false);
   const load = useCallback(async () => setData(await api<Data>("/api/requests")),[]);
@@ -21,13 +24,13 @@ export function EnrollmentPortal({student}:{student:boolean}) {
   async function save(event:FormEvent<HTMLFormElement>, id?:number) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    setBusy(true); setError(""); setNotice("");
+    setBusy(true); setError("");
     try {
       const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement;
       const body = student ? {course_id:Number(form.get("course")),semester_id:data?.term?.id}
         : {id,decision:submitter.value,reason:String(form.get("reason") || "").trim()};
       await api("/api/requests",{method:student ? "POST" : "PATCH",body:JSON.stringify(body)});
-      setNotice(student ? "Request submitted for registrar review." : "Decision saved.");
+      toast(student ? "Request submitted for registrar review." : "Decision saved.");
       await load();
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
@@ -35,11 +38,24 @@ export function EnrollmentPortal({student}:{student:boolean}) {
 
   const rows = data?.requests.filter(r => student || (showHistory ? r.status !== "Pending" : r.status === "Pending")) || [];
   return <>
-    <header className="page-head"><h1>{student ? "My enrollment" : "Enrollment requests"}</h1></header>
+    <header className="page-head">
+      <h1>{student ? `Welcome, ${firstName || "student"}` : "Enrollment requests"}</h1>
+      {student && <p>{data?.term ? termName(data.term) : "Student dashboard"}</p>}
+    </header>
+    {student && <nav className="quick-actions" aria-label="Quick actions">
+      <NavLink className="button" to="/my/courses"><BookOpen/>My Courses</NavLink>
+      <NavLink className="button" to="/my/grades"><GraduationCap/>My Grades</NavLink>
+      <NavLink className="button" to="/my/history"><History/>Enrollment History</NavLink>
+      <NavLink className="button" to="/my/profile"><UserRound/>My Profile</NavLink>
+    </nav>}
     {error && <p role="alert" className="alert error">{error}</p>}
-    {notice && <p role="status" className="alert success">{notice}</p>}
-    {!data && !error && <p>Loading enrollment records…</p>}
-    {data && <>
+    {!data && !error && <Loading label="Loading enrollment records…"/>}
+    {data && <div className={student ? "student-dashboard" : undefined}>
+      {student && <dl className="student-metrics">
+        <div className="card"><dt><BookOpen/>Enrolled courses</dt><dd>{data.history?.filter(row => row.status === "Enrolled").length ?? 0}</dd></div>
+        <div className="card"><dt><ClipboardList/>Pending requests</dt><dd>{rows.filter(row => row.status === "Pending").length}</dd></div>
+        <div className="card"><dt><GraduationCap/>Completed courses</dt><dd>{data.history?.filter(row => row.status === "Completed").length ?? 0}</dd></div>
+      </dl>}
       {student && <section className="card"><header><h2>Request a course</h2></header>
         {data.term ? <form className="form-stack" onSubmit={save}>
           <strong>{termName(data.term)}</strong>
@@ -54,7 +70,7 @@ export function EnrollmentPortal({student}:{student:boolean}) {
       </header>
       {rows.length ? rows.map(r => <article className="request-row" key={r.id}>
         <strong>{r.courses.course_code} — {r.courses.course_name}</strong>
-        <p>{termName(r.semesters)} · {r.status}</p>
+        <p>{termName(r.semesters)} <Badge text={r.status}/></p>
         {!student && <p>{r.students.student_no} · {r.students.last_name}, {r.students.first_name}</p>}
         {r.reason && <p>Registrar feedback: {r.reason}</p>}
         {r.reviewed_at && <small>Reviewed {new Date(r.reviewed_at).toLocaleString()}{!student && " · " + r.reviewed_by}</small>}
@@ -65,10 +81,15 @@ export function EnrollmentPortal({student}:{student:boolean}) {
         </form>}
       </article>) : <p className="capacity-note">{student ? "You have no course requests yet." : showHistory ? "No decisions recorded." : "No requests awaiting review."}</p>}
       </section>
-      {student && <section className="card"><header><h2>My enrollment history</h2></header>
-        {data.history?.length ? data.history.map(r => <div className="request-row" key={r.id}><strong>{r.courses.course_code} — {r.courses.course_name}</strong><p>{termName(r.semesters)} · {r.status}</p></div>) : <p className="capacity-note">Your confirmed enrollments will appear here.</p>}
+      {student && <section className="card student-history"><header><h2>Recent enrollments</h2>
+        <NavLink to="/my/history">View enrollment history</NavLink></header>
+        {data.history?.length ? <Table heads={["Course","Semester","Status"]}>
+          {data.history.slice(0,5).map(row => <tr key={row.id}>
+            <td>{row.courses.course_code} — {row.courses.course_name}</td><td>{termName(row.semesters)}</td><td><Badge text={row.status}/></td>
+          </tr>)}
+        </Table> : <p className="capacity-note">Your confirmed enrollments will appear here.</p>}
       </section>}
-    </>}
+    </div>}
   </>;
 }
 
