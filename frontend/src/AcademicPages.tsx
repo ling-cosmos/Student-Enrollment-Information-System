@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Badge, Loading, RecordTable } from "./WorkspaceUI";
+import { Badge, Loading, RecordTable, SectionHeading } from "./WorkspaceUI";
 import { api, supabase, type Student } from "./lib";
 
 type Sheet = { columns:string[]; rows:string[][]; empty:string };
@@ -55,7 +55,7 @@ function DataPage({title,path,load}:{title:string;path:string;load:(path:string)
     load(path).then(data=>{if(current)setSheet(data)}).catch(err=>{if(current)setError(err.message)});
     return ()=>{current=false};
   },[path,load]);
-  return <><header className="page-head"><h1>{title}</h1></header><section className="card">
+  return <><SectionHeading title={title}/><section className="card">
     {error ? <p className="alert error" role="alert">{error}</p> : !sheet ? <Loading/> :
       path === "/my/profile" && sheet.rows.length ? <dl className="profile-details">
         {sheet.rows.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{label === "Status" ? <Badge text={value}/> : value}</dd></div>)}

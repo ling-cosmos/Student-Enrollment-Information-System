@@ -1,13 +1,15 @@
 import { AccountLog, EnrollmentPortal } from "./EnrollmentPortal";
 import { routesFor } from "./navigation";
+import { StudentEnrollmentReport } from "./StudentEnrollmentReport";
 import { AcademicPage, ReportPage } from "./AcademicPages";
 import { TopNavigation } from "./TopNavigation";
-import { Badge, Loading, RecordTable, Table, ToastProvider, ValidatedInput, useToast } from "./WorkspaceUI";
+import { Badge, Loading, RecordTable, SectionHeading, Table, ToastProvider, ValidatedInput, useToast } from "./WorkspaceUI";
 import { ChangePasswordModal, PasswordField } from "./Password";
 import { FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { CalendarDays, ClipboardList, BookOpen, Users, ArrowUpRight, GraduationCap, KeyRound, LogOut, Moon, Plus, Search, Sun, X } from "lucide-react";
 import { api, Course, Profile, Student, supabase } from "./lib";
+
 
 type DashboardData = { stats:{enrolledStudents:number;activeStudents:number;available:number;enrollments:number;capacity:number;occupied:number}; activeSemester?:{id:number;name:string;academic_years?:{year_label:string}}; recentEnrollments:{id:number;enrolled_at:string;students:{first_name:string;last_name:string};courses:{course_code:string}}[]; courseCounts:(Course&{enrolled_count:number})[] };
 type Meta = { years:any[]; semesters:any[]; students:Student[]; courses:Course[] };
@@ -64,10 +66,13 @@ function Shell({profile}:{profile:Profile}) {
   const staff = profile.role === "admin" || profile.role === "registrar";
   const [changingPassword,setChangingPassword]=useState(false);
   const nav=useNavigate();
+  const location = useLocation();
   function page(path:string) {
     if (path === "/dashboard") return profile.role === "student" ? <EnrollmentPortal student firstName={profile.full_name.split(" ")[0]}/> : <Dashboard profile={profile}/>;
+    if (path === "/my/enroll") return <EnrollmentPortal student dedicated/>;
     if (path === "/my/password") return <ChangePasswordModal onClose={()=>nav("/dashboard")}/>;
     if (path.startsWith("/my/")) return <AcademicPage path={path}/>;
+    if (path === "/reports/student-enrollment") return <StudentEnrollmentReport/>;
     if (path.startsWith("/reports/")) return <ReportPage path={path}/>;
     if (path.startsWith("/students")) return <StudentsPage profile={profile}/>;
     if (path.startsWith("/enrollments")) return <EnrollmentsPage profile={profile}/>;
@@ -75,7 +80,7 @@ function Shell({profile}:{profile:Profile}) {
     if (path.startsWith("/users")) return <UsersPage/>;
     return <SettingsPage/>;
   }
-  return <div className="app-shell theme-light"><ToastProvider><div className="workspace"><TopNavigation profile={profile} onPassword={()=>setChangingPassword(true)}/><main className="content"><Routes>
+  return <div className="app-shell theme-light"><ToastProvider><div className="workspace"><TopNavigation profile={profile} onPassword={() => setChangingPassword(true)}/><main className={`content${location.pathname !== "/dashboard" ? " section-content" : ""}`}><Routes>
     {routesFor(profile.role).map(({path}) => <Route key={path} path={path} element={<section key={path}>{page(path)}</section>}/>)}
     {profile.role !== "student" && <><Route path="/enrollments" element={<EnrollmentsPage profile={profile}/>}/><Route path="/reports" element={<Reports/>}/></>}
     {staff && <Route path="/requests" element={<EnrollmentPortal student={false}/>}/>}
@@ -83,7 +88,6 @@ function Shell({profile}:{profile:Profile}) {
     <Route path="*" element={<Navigate replace to="/dashboard"/>}/></Routes></main></div>{changingPassword&&<ChangePasswordModal onClose={()=>setChangingPassword(false)}/>}</ToastProvider></div>
 }
 
-function PageHead({title,subtitle,action}:{title:string;subtitle:string;action?:React.ReactNode}){return <header className="page-head"><div><h1>{title}</h1><p>{subtitle}</p></div>{action}</header>}
 function ErrorBox({error}:{error:string}){return error?<div className="alert error" role="alert">{error}</div>:null}
 function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:React.ReactNode}) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -134,7 +138,7 @@ function Dashboard({profile}:{profile:Profile}) {
     return () => controller.abort();
   }, [profile.role, termId]);
   const filled = useEntranceProgress(Boolean(data));
-  if (!data) return <><PageHead title="Enrollment overview" subtitle=""/>{error ? <ErrorBox error={error}/> : <Loading/>}</>;
+  if (!data) return <><SectionHeading title="Enrollment overview" subtitle=""/>{error ? <ErrorBox error={error}/> : <Loading/>}</>;
   const {stats,activeSemester:term} = data;
   const canEnroll = Boolean(term) && profile.role !== "viewer";
   const roster = term ? `/enrollments?semester=${term.id}` : "/enrollments";
@@ -144,13 +148,21 @@ function Dashboard({profile}:{profile:Profile}) {
     {label:"Course enrollments", value:stats.enrollments, icon:ClipboardList},
     {label:"Seats available", value:stats.available, icon:BookOpen}
   ];
+  const utilization = stats.capacity > 0 ? Math.min(100, Math.max(0, Math.round(stats.occupied * 100 / stats.capacity))) : 0;
   return <div className="registrar-overview">
     <header className="overview-heading">
-      <div><p className="semester-line">{term ? [term.name,term.academic_years?.year_label].filter(Boolean).join(" · ") : "No active semester"}</p>
-        <h1>Enrollment <em>overview.</em></h1></div>
-      <NavLink className="button primary" to={canEnroll ? roster+"&action=enroll" : roster}>
-        {canEnroll && <Plus aria-hidden="true"/>}{canEnroll ? "Enroll student" : "View enrollments"}
-      </NavLink>
+      <div className="overview-intro">
+        <p className="semester-line"><CalendarDays aria-hidden="true"/>{term ? [term.name,term.academic_years?.year_label].filter(Boolean).join(" · ") : "No active semester"}</p>
+        <h1>Enrollment overview</h1>
+        <p>Track enrollment, course capacity, and recent activity.</p>
+        <NavLink className="button primary" to={canEnroll ? `/enrollments/add?semester=${term!.id}` : roster}>
+          {canEnroll ? <Plus aria-hidden="true"/> : <ArrowUpRight aria-hidden="true"/>}{canEnroll ? "Enroll student" : "View enrollments"}
+        </NavLink>
+      </div>
+      {term && <div className="overview-capacity">
+        <div className="overview-dial" style={{"--utilization": utilization + "%"} as React.CSSProperties}><strong>{utilization}%</strong></div>
+        <div><strong>Seats filled</strong><span>{stats.occupied.toLocaleString()} of {stats.capacity.toLocaleString()} seats</span></div>
+      </div>}
     </header>
     {profile.role !== "admin" && <nav className="quick-actions" aria-label="Quick actions">
       {profile.role === "registrar" && <NavLink className="button" to="/students/add"><Plus/>Add student</NavLink>}
@@ -160,31 +172,31 @@ function Dashboard({profile}:{profile:Profile}) {
     </nav>}
     {term ? <>
       <dl className="semester-metrics">{metrics.map(({label,value,icon:Icon}) =>
-        <div key={label}><dt><Icon aria-hidden="true"/>{label}</dt><dd>{Math.round(filled * value).toLocaleString()}</dd></div>
+        <div key={label}><dt><span className="metric-icon"><Icon aria-hidden="true"/></span>{label}</dt><dd>{Math.round(filled * value).toLocaleString()}</dd></div>
       )}</dl>
       <div className="semester-detail">
-        <section className="card"><header className="record-heading"><h2>Course capacity</h2>
+        <section className="card"><header className="record-heading"><div><h2>Course capacity</h2><p>Seats used by course this semester.</p></div>
           <select aria-label="Filter course capacity" value={capacityFilter} onChange={event => setCapacityFilter(event.target.value)}>
             <option value="all">All courses</option><option value="near">80% full or higher</option>
           </select></header>
           {courses.length ? <ul className="course-occupancy">{courses.map(course => {
             const near = course.enrolled_count >= course.capacity * 0.8;
             return <li key={course.id}><NavLink title={course.course_name} to={roster+"&course="+course.id+"&status=Enrolled"}>
-              <span><strong>{course.course_code}</strong></span>
+              <span><strong>{course.course_code}</strong><small>{course.course_name}</small></span>
               <span className="seat-total">{course.enrolled_count} / {course.capacity} seats</span>
               <progress className={near?"near-full":undefined} max={course.capacity} value={filled * course.enrolled_count} aria-label={course.course_code+" seats filled"}/>
             </NavLink></li>;
           })}</ul> : <p className="capacity-note">{capacityFilter === "all" ? "No active courses this semester." : "No courses are at or above 80% capacity."}</p>}
         </section>
         <section className="card recent-card">
-          <h2>Recent enrollments</h2>
+          <header className="record-heading"><h2>Recent enrollments</h2><NavLink to={roster}>View all <ArrowUpRight aria-hidden="true"/></NavLink></header>
           {profile.role === "viewer" ? viewerRecentError ? <ErrorBox error={viewerRecentError}/> : !viewerRecent ? <Loading/> :
             viewerRecent.length ? <Table heads={["Course","Date","Status"]}>
               {viewerRecent.map(row => <tr key={row.id}><td>{row.courses?.course_code}</td><td>{fmt(row.enrolled_at)}</td><td><Badge text={row.status}/></td></tr>)}
-            </Table> : <p>No enrollments this semester.</p> :
+            </Table> : <div className="dashboard-empty"><ClipboardList aria-hidden="true"/><p>No enrollments this semester.</p></div> :
             data.recentEnrollments.length ? <Table heads={["Student","Course","Date"]}>
               {data.recentEnrollments.map(row => <tr key={row.id}><td>{row.students.first_name} {row.students.last_name}</td><td>{row.courses.course_code}</td><td>{fmt(row.enrolled_at)}</td></tr>)}
-            </Table> : <><p>No enrollments this semester.</p>{canEnroll && <NavLink className="button primary" to={roster+"&action=enroll"}>Enroll the first student</NavLink>}</>}
+            </Table> : <div className="dashboard-empty"><ClipboardList aria-hidden="true"/><p>No enrollments this semester.</p>{canEnroll && <NavLink className="button primary" to={`/enrollments/add?semester=${term?.id}`}>Enroll the first student</NavLink>}</div>}
         </section>
       </div>
     </> : <p>An administrator can activate a semester in Settings to show enrollment and seat availability.</p>}
@@ -219,7 +231,7 @@ function StudentsPage({profile}:{profile:Profile}){const[items,setItems]=useStat
     } catch (error) {setError((error as Error).message);}
   }
   return <>
-    <PageHead title="Students" subtitle={viewer ? "Browse student records." : "Search and maintain student records."} action={!viewer && <button className="button primary" onClick={() => {setError("");setEditing({status:"Active"});}}><Plus/>Add student</button>}/>
+    <SectionHeading title="Students" subtitle={viewer ? "Browse student records." : "Search and maintain student records."} action={!viewer && <button className="button primary" onClick={() => {setError("");setEditing({status:"Active"});}}><Plus/>Add student</button>}/>
     {!editing && <ErrorBox error={error}/>}
     <Card title="Student records">{loading ? <Loading/> : !error && <RecordTable
       heads={viewer ? ["Student no.","Student","Status"] : ["Student no.","Student","Email","Status","Added","Action"]}
@@ -228,7 +240,10 @@ function StudentsPage({profile}:{profile:Profile}){const[items,setItems]=useStat
         search:[student.student_no, student.first_name, student.last_name, student.email, student.status].join(" "),
         cells:viewer ? [student.student_no, student.last_name+", "+student.first_name, <Badge text={student.status}/>] :
           [student.student_no, student.last_name+", "+student.first_name, student.email, <Badge text={student.status}/>, fmt(student.created_at),
-            <button className="text-button" onClick={() => {setError("");setEditing(student);}}>Edit<span className="sr-only"> {student.first_name} {student.last_name}</span></button>],
+            <div className="account-actions">
+              {profile.role === "admin" && <NavLink className="text-button" to={`/reports/student-enrollment?student=${student.id}`}>View report<span className="sr-only"> for {student.first_name} {student.last_name}</span></NavLink>}
+              <button className="text-button" onClick={() => {setError("");setEditing(student);}}>Edit<span className="sr-only"> {student.first_name} {student.last_name}</span></button>
+            </div>],
       }))}/>}</Card>
     {editing && <Modal title={editing.id?"Edit student":"Add student"} onClose={() => {setEditing(null);setError("");}}>
       <ErrorBox error={error}/><StudentForm student={editing} onSubmit={save}/>
@@ -263,6 +278,8 @@ function CoursesPage({profile}:{profile:Profile}) {
   const [editing,setEditing] = useState<Partial<Course> | null>(add ? newCourse : null);
   const [error,setError] = useState("");
   const [loading,setLoading] = useState(true);
+  const [query,setQuery] = useState("");
+  const [availability,setAvailability] = useState("");
   const toast = useToast();
   const load = () => api<Course[]>("/api/courses").then(setItems).catch(error => setError(error.message)).finally(() => setLoading(false));
   useEffect(() => {void load();}, []);
@@ -285,12 +302,22 @@ function CoursesPage({profile}:{profile:Profile}) {
       void load();
     } catch (error) {setError((error as Error).message);}
   }
+  const visibleCourses = items.filter(course =>
+    [course.course_code, course.course_name, course.description].join(" ").toLowerCase().includes(query.trim().toLowerCase()) &&
+    (!availability || course.is_active === (availability === "active")));
   return <>
-    <PageHead title="Courses" subtitle={profile.role === "viewer" ? "Browse course details and seat capacity." : "Manage catalog details and seat capacity."}
+    <SectionHeading title="Courses" subtitle={profile.role === "viewer" ? "Browse course details and seat capacity." : "Manage catalog details and seat capacity."}
       action={profile.role === "admin" && <button className="button primary" onClick={() => edit(newCourse)}><Plus/>Add course</button>}/>
     {!editing && <ErrorBox error={error}/>}
     {loading ? <Loading/> : !error && !items.length && <p className="capacity-note">No courses available.</p>}
-    <div className="course-grid">{items.map(course => <article className="course-card" key={course.id}>
+    {items.length > 0 && <div className="card records-controls course-toolbar">
+      <label><Search aria-hidden="true"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search courses" aria-label="Search courses"/></label>
+      <select aria-label="Course status" value={availability} onChange={event => setAvailability(event.target.value)}>
+        <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
+      </select>
+    </div>}
+    {items.length > 0 && !visibleCourses.length && <p className="capacity-note">No matching courses.</p>}
+    <div className="course-grid">{visibleCourses.map(course => <article className="course-card" key={course.id}>
       <div><span className="course-code">{course.course_code}</span><Badge text={course.is_active ? "Active" : "Inactive"}/></div>
       <h2>{course.course_name}</h2>
       <p>{course.description || "No description provided."}</p>
@@ -315,41 +342,147 @@ function CoursesPage({profile}:{profile:Profile}) {
   </>;
 }
 
-function EnrollmentsPage({profile}:{profile:Profile}){const[items,setItems]=useState<any[]>([]);const[meta,setMeta]=useState<Meta>();const [params] = useSearchParams();
-  const pagePath = useLocation().pathname;
-  const currentTermOnly = pagePath === "/enrollments/current" || params.get("term") === "current";
-  const semester = params.get("semester"), course = params.get("course"), rosterStatus = pagePath === "/enrollments/current" ? "Enrolled" : params.get("status");
+function EnrollmentsPage({profile}:{profile:Profile}) {
+  const [items,setItems] = useState<any[]>([]);
+  const [meta,setMeta] = useState<Meta>();
+  const [error,setError] = useState("");
+  const [formError,setFormError] = useState("");
+  const [saving,setSaving] = useState(false);
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const viewer = profile.role === "viewer";
+  const dedicated = location.pathname === "/enrollments/add";
+  const legacyForm = !viewer && !dedicated && params.get("action") === "enroll";
+  const semester = params.get("semester");
+  const course = params.get("course");
+  const student = params.get("student");
+  const fromReport = profile.role === "admin" && params.get("from") === "student-report";
+  const current = location.pathname === "/enrollments/current";
+  const currentTermOnly = current || params.get("term") === "current";
+  const rosterStatus = current ? "Enrolled" : params.get("status");
+
+  const load = () => Promise.all([
+    dedicated ? Promise.resolve([]) : api<any[]>("/api/enrollments"+location.search),
+    api<Meta>("/api/meta")
+  ]).then(([enrollments,options]) => {
+    setItems(enrollments);setMeta(options);
+  }).catch(cause => setError((cause as Error).message));
+  useEffect(() => {void load();},[location.search,dedicated]);
+
+  function closeLegacyForm() {
+    const query = new URLSearchParams(params);
+    query.delete("action");
+    setFormError("");
+    navigate({search:query.toString()}, {replace:true});
+  }
+  async function create(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    const values = new FormData(event.currentTarget);
+    const student_id = Number(values.get("student_id"));
+    const course_id = Number(values.get("course_id"));
+    const semester_id = Number(values.get("semester_id"));
+    setSaving(true);setFormError("");
+    try {
+      await api("/api/enrollments",{method:"POST",body:JSON.stringify({student_id,course_id,semester_id,status:"Enrolled"})});
+      toast("Enrollment saved.");
+      if (dedicated) navigate(fromReport ? `/reports/student-enrollment?student=${student_id}` : `/enrollments?semester=${semester_id}`);
+      else closeLegacyForm();
+    } catch (cause) {setFormError((cause as Error).message);}
+    finally {setSaving(false);}
+  }
+  async function updateStatus(id:number,status:string) {
+    setError("");
+    try {
+      await api("/api/enrollments",{method:"PATCH",body:JSON.stringify({id,status})});
+      toast(status === "Dropped" ? "Enrollment dropped." : "Enrollment restored.");
+      void load();
+    } catch (cause) {setError((cause as Error).message);}
+  }
+
+  const form = meta && <EnrollmentForm key={location.key} meta={meta} student={student} course={course} semester={semester}
+    busy={saving} error={formError} onSubmit={create}/>;
+  if (dedicated && !viewer) return <>
+    <SectionHeading title="Enroll a student" subtitle="Select the student, course, and semester to create an enrollment."
+      action={<NavLink className="button" to={fromReport ? `/reports/student-enrollment?student=${encodeURIComponent(student || "")}` : "/enrollments/current"}>
+        <ClipboardList/>{fromReport ? "Back to student report" : "Current enrolled"}
+      </NavLink>}/>
+    <ErrorBox error={error}/>
+    {form ? <Card title="Enrollment details">{form}</Card> : !error && <Loading/>}
+  </>;
+
+  const query = new URLSearchParams();
+  if (semester) query.set("semester",semester);
+  if (course) query.set("course",course);
+  const addPath = "/enrollments/add"+(query.size ? "?"+query.toString() : "");
   const visibleItems = items.filter(item =>
     (!currentTermOnly || meta?.semesters.some(term => term.is_active && term.id === item.semester_id)) &&
     (!semester || String(item.semester_id) === semester) && (!course || String(item.course_id) === course) &&
     (!rosterStatus || item.status === rosterStatus));
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [manualOpen,setManualOpen] = useState(pagePath === "/enrollments/add");
-  const open = profile.role !== "viewer" && (manualOpen || params.get("action") === "enroll");
-  function setOpen(next:boolean) {
-    setManualOpen(next);
-    if (!next && params.has("action")) {
-      const query = new URLSearchParams(params);
-      query.delete("action");
-      navigate({search:query.toString()}, {replace:true});
-    }
-  }
-  const toast = useToast();
-  const[error,setError]=useState("");const load=()=>Promise.all([api<any[]>("/api/enrollments"+location.search),api<Meta>("/api/meta")]).then(([a,b])=>{setItems(a);setMeta(b)}).catch(e=>setError(e.message));useEffect(()=>{void load()},[location.search]);async function create(e:FormEvent<HTMLFormElement>){e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));try{await api("/api/enrollments",{method:"POST",body:JSON.stringify({...f,student_id:Number(f.student_id),course_id:Number(f.course_id),semester_id:Number(f.semester_id),status:"Enrolled"})});setOpen(false);toast("Enrollment saved.");load()}catch(e){setError((e as Error).message)}}async function status(id:number,status:string){try{setError("");await api("/api/enrollments",{method:"PATCH",body:JSON.stringify({id,status})});toast(status==="Dropped"?"Enrollment dropped.":"Enrollment restored.");load()}catch(e){setError((e as Error).message)}}return <><PageHead title={pagePath.endsWith("/current")?"Current Enrolled":pagePath.endsWith("/history")?"Enrollment History":"Enrollment"} subtitle={profile.role === "viewer" ? "Browse semester enrollments." : "Create and track semester enrollment."} action={profile.role!=="viewer"?<button className="button primary" onClick={()=>setOpen(true)}><Plus/>Enroll student</button>:undefined}/><ErrorBox error={error}/><Card title="Enrollment records">{!meta && !error ? <Loading/> : meta && <RecordTable
-    heads={profile.role === "viewer" ? ["Student","Course","Term","Status"] : ["Student","Course","Term","Status","Action"]}
-    label="Search enrollments" empty="No matching enrollments." rows={visibleItems.map(row => {
-      const student = [row.students?.last_name, row.students?.first_name].filter(Boolean).join(", ");
-      const term = [row.semesters?.academic_years?.year_label, row.semesters?.name].filter(Boolean).join(" · ");
-      const cells: React.ReactNode[] = [<><strong>{row.students?.student_no}</strong><small>{student}</small></>, row.courses?.course_code, term, <Badge text={row.status}/>];
-      if (profile.role !== "viewer") cells.push(row.status === "Completed" ? "—" :
-        <button className="text-button" onClick={() => status(row.id, row.status === "Enrolled" ? "Dropped" : "Enrolled")}>{row.status === "Enrolled" ? "Drop" : "Restore"}</button>);
-      return {key:row.id, status:row.status, cells, search:[row.students?.student_no, student, row.courses?.course_code, term, row.status].join(" ")};
-    })}/>}</Card>{open&&meta&&<Modal title="Enroll student" onClose={()=>setOpen(false)}><form onSubmit={create} className="form-stack grouped-form"><ErrorBox error={error}/><fieldset><legend>Enrollment details</legend><label>Student<select aria-label="Student" name="student_id" required>{meta.students.map(s=><option value={s.id} key={s.id}>{s.student_no} — {s.last_name}, {s.first_name}</option>)}</select></label><label>Course<select aria-label="Course" name="course_id" defaultValue={course||undefined} required>{meta.courses.map(c=><option value={c.id} key={c.id}>{c.course_code} — {c.course_name}</option>)}</select></label><label>Semester<select aria-label="Semester" name="semester_id" defaultValue={semester||meta.semesters.find(s=>s.is_active)?.id} required>{meta.semesters.map(s=><option value={s.id} key={s.id}>{s.academic_years?.year_label} — {s.name}</option>)}</select></label></fieldset><button className="button primary">Save enrollment</button></form></Modal>}</>}
+  return <>
+    <SectionHeading title={current ? "Current enrollments" : location.pathname.endsWith("/history") ? "Enrollment history" : "Enrollments"}
+      subtitle={viewer ? "Browse student enrollments by semester and course." : "Review enrollments and update their status."}
+      action={!viewer && <NavLink className="button primary" to={addPath}><Plus/>Enroll student</NavLink>}/>
+    <ErrorBox error={error}/>
+    <Card title="Enrollment records">{!meta && !error ? <Loading/> : meta && <RecordTable
+      heads={viewer ? ["Student","Course","Term","Status"] : ["Student","Course","Term","Status","Action"]}
+      label="Search enrollments" empty="No matching enrollments." rows={visibleItems.map(row => {
+        const student = [row.students?.last_name,row.students?.first_name].filter(Boolean).join(", ");
+        const term = [row.semesters?.academic_years?.year_label,row.semesters?.name].filter(Boolean).join(" · ");
+        const cells:React.ReactNode[] = [<><strong>{row.students?.student_no}</strong><small>{student}</small></>,row.courses?.course_code,term,<Badge text={row.status}/>];
+        if (!viewer) cells.push(row.status === "Completed" ? "—" : <button className="text-button" onClick={() =>
+          void updateStatus(row.id,row.status === "Enrolled" ? "Dropped" : "Enrolled")}>{row.status === "Enrolled" ? "Drop" : "Restore"}</button>);
+        return {key:row.id,status:row.status,cells,search:[row.students?.student_no,student,row.courses?.course_code,term,row.status].join(" ")};
+      })}/>}</Card>
+    {legacyForm && form && <Modal title="Enroll student" onClose={closeLegacyForm}>{form}</Modal>}
+  </>;
+}
 
-function Reports(){const[data,setData]=useState<DashboardData>();const[enrollments,setEnrollments]=useState<any[]>([]);useEffect(()=>{Promise.all([api<DashboardData>("/api/dashboard"),api<any[]>("/api/enrollments")]).then(([a,b])=>{setData(a);setEnrollments(b)})},[]);const statuses=useMemo(()=>enrollments.reduce((a,e)=>(a[e.status]=(a[e.status]||0)+1,a),{} as Record<string,number>),[enrollments]);if(!data)return <Loading/>;return <><PageHead title="Reports" subtitle="Operational summaries ready for review."/><div className="stats-grid"><Stat label="Active students" value={data.stats.activeStudents}/><Stat label="Total enrollments" value={enrollments.length}/><Stat label="Currently enrolled" value={statuses.Enrolled||0}/><Stat label="Dropped" value={statuses.Dropped||0}/></div><Card title="Course utilization"><Table heads={["Course","Enrolled","Capacity","Utilization"]}>{data.courseCounts.map(c=><tr key={c.id}><td>{c.course_code} — {c.course_name}</td><td>{c.enrolled_count}</td><td>{c.capacity}</td><td><div className="progress"><span style={{width:`${Math.min(100,c.enrolled_count/c.capacity*100)}%`}}/></div></td></tr>)}</Table></Card></>}
+function EnrollmentForm({meta,student:initialStudent,course,semester,busy,error,onSubmit}:{
+  meta:Meta;student:string|null;course:string|null;semester:string|null;busy:boolean;error:string;onSubmit:(event:FormEvent<HTMLFormElement>)=>void;
+}) {
+  const [studentId,setStudentId] = useState(meta.students.some(item => String(item.id) === initialStudent) ? initialStudent ?? "" : "");
+  const [courseId,setCourseId] = useState(String(meta.courses.some(item => String(item.id) === course) ? course : ""));
+  const [semesterId,setSemesterId] = useState(String(meta.semesters.some(term => String(term.id) === semester)
+    ? semester : meta.semesters.find(term => term.is_active)?.id ?? ""));
+  const student = meta.students.find(item => String(item.id) === studentId);
+  const selectedCourse = meta.courses.find(item => String(item.id) === courseId);
+  const term = meta.semesters.find(item => String(item.id) === semesterId);
+  const missing = !meta.students.length || !meta.courses.length || !meta.semesters.length;
+  return <form className="enrollment-form" onSubmit={onSubmit}>
+    <div className="enrollment-fields form-stack">
+      <ErrorBox error={error}/>
+      {missing && <p className="alert error" role="status">Add at least one student, course, and semester before enrolling a student.</p>}
+      <label>Student<select name="student_id" aria-label="Student" value={studentId} onChange={event => setStudentId(event.target.value)} required>
+        <option value="" disabled>Select a student</option>
+        {meta.students.map(item => <option value={item.id} key={item.id}>{item.student_no} · {item.last_name}, {item.first_name}</option>)}
+      </select></label>
+      <label>Course<select name="course_id" aria-label="Course" value={courseId} onChange={event => setCourseId(event.target.value)} required>
+        <option value="" disabled>Select a course</option>
+        {meta.courses.map(item => <option value={item.id} key={item.id}>{item.course_code} · {item.course_name}</option>)}
+      </select></label>
+      <label>Semester<select name="semester_id" aria-label="Semester" value={semesterId} onChange={event => setSemesterId(event.target.value)} required>
+        <option value="" disabled>Select a semester</option>
+        {meta.semesters.map(item => <option value={item.id} key={item.id}>{item.academic_years?.year_label} · {item.name}</option>)}
+      </select></label>
+    </div>
+    <aside className="enrollment-summary" aria-label="Enrollment summary">
+      <h3>Enrollment summary</h3>
+      <dl>
+        <div><dt>Student</dt><dd>{student ? student.first_name+" "+student.last_name : "Select a student"}</dd></div>
+        <div><dt>Course</dt><dd>{selectedCourse ? selectedCourse.course_code+" · "+selectedCourse.course_name : "Select a course"}</dd></div>
+        <div><dt>Semester</dt><dd>{term ? [term.name,term.academic_years?.year_label].filter(Boolean).join(" · ") : "Select a semester"}</dd></div>
+      </dl>
+      <button className="button primary" type="submit" disabled={busy || missing}>{busy ? "Saving…" : "Save enrollment"}</button>
+    </aside>
+  </form>;
+}
 
-function SettingsPage(){const path=useLocation().pathname;const[meta,setMeta]=useState<Meta>();const[error,setError]=useState("");const load=()=>api<Meta>("/api/meta").then(setMeta).catch(e=>setError(e.message));useEffect(()=>{void load()},[]);async function add(e:FormEvent<HTMLFormElement>,type:string){e.preventDefault();const form=e.currentTarget; const f=Object.fromEntries(new FormData(form));if(!f.requests_open) delete f.requests_open;if(!f.requests_close) delete f.requests_close;await api("/api/meta",{method:"POST",body:JSON.stringify({...f,type,academic_year_id:f.academic_year_id?Number(f.academic_year_id):undefined,is_active:f.is_active==="on"})});form.reset();load()}if(!meta)return error?<ErrorBox error={error}/>:<Loading/>;return <><PageHead title="Academic settings" subtitle="Configure academic years and semesters."/><ErrorBox error={error}/><div className="dashboard-grid">{path!=="/settings/semesters" && <Card title="Academic years"><form onSubmit={e=>add(e,"year").catch(e=>setError(e.message))} className="inline-form"><input name="year_label" placeholder="2026-2027" required/><label className="check"><input name="is_active" type="checkbox"/>Active</label><button className="button">Add</button></form>{!meta.years.length && <p className="capacity-note">No academic years configured.</p>}{meta.years.map(y=><div className="list-row" key={y.id}><strong>{y.year_label}</strong><Badge text={y.is_active?"Active":"Inactive"}/></div>)}</Card>}{path!=="/settings/years" && <Card title="Semesters"><form onSubmit={e=>add(e,"semester").catch(e=>setError(e.message))} className="form-stack"><select name="academic_year_id">{meta.years.map(y=><option value={y.id}>{y.year_label}</option>)}</select><input name="name" placeholder="1st Semester" required/><div className="form-grid"><label>Starts<input type="date" name="start_date" required/></label><label>Ends<input type="date" name="end_date" required/></label></div><label>Requests open<input name="requests_open" type="date"/></label><label>Requests close<input name="requests_close" type="date"/></label><label className="check"><input name="is_active" type="checkbox"/>Set active</label><button className="button">Add semester</button></form>{!meta.semesters.length && <p className="capacity-note">No semesters configured.</p>}{meta.semesters.map(s=><div key={s.id}><form className="inline-form" onSubmit={async event=>{
+function Reports(){const[data,setData]=useState<DashboardData>();const[enrollments,setEnrollments]=useState<any[]>([]);useEffect(()=>{Promise.all([api<DashboardData>("/api/dashboard"),api<any[]>("/api/enrollments")]).then(([a,b])=>{setData(a);setEnrollments(b)})},[]);const statuses=useMemo(()=>enrollments.reduce((a,e)=>(a[e.status]=(a[e.status]||0)+1,a),{} as Record<string,number>),[enrollments]);if(!data)return <Loading/>;return <><SectionHeading title="Reports" subtitle="Operational summaries ready for review."/><div className="stats-grid"><Stat label="Active students" value={data.stats.activeStudents}/><Stat label="Total enrollments" value={enrollments.length}/><Stat label="Currently enrolled" value={statuses.Enrolled||0}/><Stat label="Dropped" value={statuses.Dropped||0}/></div><Card title="Course utilization"><Table heads={["Course","Enrolled","Capacity","Utilization"]}>{data.courseCounts.map(c=><tr key={c.id}><td>{c.course_code} — {c.course_name}</td><td>{c.enrolled_count}</td><td>{c.capacity}</td><td><div className="progress"><span style={{width:`${Math.min(100,c.enrolled_count/c.capacity*100)}%`}}/></div></td></tr>)}</Table></Card></>}
+
+function SettingsPage(){const path=useLocation().pathname;const[meta,setMeta]=useState<Meta>();const[error,setError]=useState("");const load=()=>api<Meta>("/api/meta").then(setMeta).catch(e=>setError(e.message));useEffect(()=>{void load()},[]);async function add(e:FormEvent<HTMLFormElement>,type:string){e.preventDefault();const form=e.currentTarget; const f=Object.fromEntries(new FormData(form));if(!f.requests_open) delete f.requests_open;if(!f.requests_close) delete f.requests_close;await api("/api/meta",{method:"POST",body:JSON.stringify({...f,type,academic_year_id:f.academic_year_id?Number(f.academic_year_id):undefined,is_active:f.is_active==="on"})});form.reset();load()}if(!meta)return error?<ErrorBox error={error}/>:<Loading/>;return <><SectionHeading title={path.endsWith("/years") ? "Academic years" : path.endsWith("/semesters") ? "Semesters" : "Academic settings"} subtitle="Manage academic periods and course request dates."/><ErrorBox error={error}/><div className="settings-grid">{path!=="/settings/semesters" && <Card title="Academic years"><form onSubmit={e=>add(e,"year").catch(e=>setError(e.message))} className="inline-form"><label>Academic year<input name="year_label" placeholder="2026–2027" required/></label><label className="check"><input name="is_active" type="checkbox"/>Active</label><button className="button">Add</button></form>{!meta.years.length && <p className="capacity-note">No academic years configured.</p>}{meta.years.map(y=><div className="list-row" key={y.id}><strong>{y.year_label}</strong><Badge text={y.is_active?"Active":"Inactive"}/></div>)}</Card>}{path!=="/settings/years" && <Card title="Semesters"><form onSubmit={e=>add(e,"semester").catch(e=>setError(e.message))} className="form-stack"><label>Academic year<select name="academic_year_id" required>{meta.years.map(y=><option key={y.id} value={y.id}>{y.year_label}</option>)}</select></label><label>Semester name<input name="name" placeholder="1st Semester" required/></label><div className="form-grid"><label>Starts<input type="date" name="start_date" required/></label><label>Ends<input type="date" name="end_date" required/></label></div><label>Requests open<input name="requests_open" type="date"/></label><label>Requests close<input name="requests_close" type="date"/></label><label className="check"><input name="is_active" type="checkbox"/>Set active</label><button className="button">Add semester</button></form>{!meta.semesters.length && <p className="capacity-note">No semesters configured.</p>}{meta.semesters.map(s=><div key={s.id}><form className="inline-form" onSubmit={async event=>{
   event.preventDefault();
   try {
     await api("/api/meta",{method:"PATCH",body:JSON.stringify({id:s.id,...Object.fromEntries(new FormData(event.currentTarget))})});
@@ -362,7 +495,16 @@ function SettingsPage(){const path=useLocation().pathname;const[meta,setMeta]=us
   <button className="button">Save window</button>
 </form><div className="list-row" key={s.id}><span><strong>{s.name}</strong><small>{s.academic_years?.year_label}</small></span><Badge text={s.is_active?"Active":"Inactive"}/></div></div>)}</Card>}</div></>}
 
-function UsersPage(){const [selected,setSelected]=useState<Profile|null>(null);const [role,setRole]=useState("registrar");const[users,setUsers]=useState<Profile[]>([]);const add = useLocation().pathname === "/users/add";const[open,setOpen]=useState(add);const[error,setError]=useState("");const[loading,setLoading]=useState(true);const load=()=>api<Profile[]>("/api/users").then(setUsers).catch(e=>setError(e.message)).finally(()=>setLoading(false));useEffect(()=>{void load()},[]);async function create(e:FormEvent<HTMLFormElement>){e.preventDefault();try{await api("/api/users",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(e.currentTarget)))});setOpen(false);load()}catch(e){setError((e as Error).message)}}async function toggle(u:Profile){await api("/api/users",{method:"PATCH",body:JSON.stringify({id:u.id,is_active:!u.is_active})});load()}return <><PageHead title="System users" subtitle="Manage roles and account access." action={<button className="button primary" onClick={()=>{setRole("registrar");setOpen(true);}}><Plus/>Add user</button>}/><ErrorBox error={error}/><Card title="Accounts">{loading?<Loading/>:!error && !users.length && <p>No accounts found.</p>}<Table heads={["Name","Email","Role","Status","Action"]}>{users.map(u=><tr key={u.id}><td><strong>{u.full_name}</strong><small>@{u.username}</small></td><td>{u.email}</td><td>{u.role}</td><td><Badge text={u.is_active?"Active":"Inactive"}/></td><td><button className="text-button" onClick={()=>{setSelected(u);setRole(u.role);setError("");}}>Edit role</button> <button className="text-button" onClick={()=>toggle(u)}>{u.is_active?"Deactivate":"Activate"}</button></td></tr>)}</Table></Card><AccountLog key={JSON.stringify(users)}/> {selected && <Modal title="Edit account role" onClose={()=>setSelected(null)}>
+function UsersPage(){const [selected,setSelected]=useState<Profile|null>(null);const [role,setRole]=useState("registrar");const[users,setUsers]=useState<Profile[]>([]);const add = useLocation().pathname === "/users/add";const[open,setOpen]=useState(add);const[error,setError]=useState("");const[loading,setLoading]=useState(true);const load=()=>api<Profile[]>("/api/users").then(setUsers).catch(e=>setError(e.message)).finally(()=>setLoading(false));useEffect(()=>{void load()},[]);async function create(e:FormEvent<HTMLFormElement>){e.preventDefault();try{await api("/api/users",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(e.currentTarget)))});setOpen(false);load()}catch(e){setError((e as Error).message)}}async function toggle(u:Profile){await api("/api/users",{method:"PATCH",body:JSON.stringify({id:u.id,is_active:!u.is_active})});load()}return <><SectionHeading title="System users" subtitle="Manage roles and account access." action={<button className="button primary" onClick={()=>{setRole("registrar");setOpen(true);}}><Plus/>Add user</button>}/><ErrorBox error={error}/><Card title="Accounts">{loading ? <Loading/> : <RecordTable
+    heads={["Name","Email","Role","Status","Actions"]} label="Search accounts" empty="No accounts found."
+    rows={users.map(user => ({
+      key:user.id,status:user.is_active ? "Active" : "Inactive",search:[user.full_name,user.username,user.email,user.role].join(" "),
+      cells:[<><strong>{user.full_name}</strong><small>@{user.username}</small></>,user.email,<span className="account-role">{user.role}</span>,
+        <Badge text={user.is_active ? "Active" : "Inactive"}/>,<div className="account-actions">
+          <button className="text-button" onClick={() => {setSelected(user);setRole(user.role);setError("");}}>Edit role</button>
+          <button className="text-button" onClick={() => {setError("");void toggle(user).catch(cause => setError((cause as Error).message));}}>{user.is_active ? "Deactivate" : "Activate"}</button>
+        </div>],
+    }))}/>}</Card><AccountLog key={JSON.stringify(users)}/> {selected && <Modal title="Edit account role" onClose={()=>setSelected(null)}>
     <form className="form-stack" onSubmit={async e=>{
       e.preventDefault();
       const values=Object.fromEntries(new FormData(e.currentTarget));

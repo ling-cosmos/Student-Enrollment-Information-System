@@ -8,3 +8,5 @@ import "./theme.css";
 import "./palette.css";
 import "./seis-design.css";
 import "./role-workspaces.css";
+import "./dashboard.css";
+import "./sections.css";

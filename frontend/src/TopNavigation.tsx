@@ -50,6 +50,8 @@ function StudentSearch() {
 }
 
 const routeDetails: Record<string, {icon: LucideIcon; description: string}> = {
+  "/reports/student-enrollment": {icon: ClipboardList, description: "Review an individual student’s courses and enrollment history"},
+  "/my/enroll": {icon: ClipboardPlus, description: "Request a course for the active semester"},
   "/dashboard": {icon: LayoutDashboard, description: "See the current semester at a glance"},
   "/students": {icon: Users, description: "Find student records"},
   "/students/add": {icon: UserPlus, description: "Create a student record"},
@@ -172,11 +174,11 @@ export function TopNavigation({profile, onPassword}:{profile:Profile;onPassword:
             {options.map(entry => {
               const {icon: Icon, description} = routeDetails[entry.path];
               return <NavLink end key={entry.path} to={entry.path} onClick={selectOption}>
-                <Icon aria-hidden="true"/><span>{entry.label}<small>{description}</small></span>
+                <span className="menu-icon"><Icon aria-hidden="true"/></span><span>{entry.label}<small>{description}</small></span>
               </NavLink>;
             })}
             {group === "Account" && <button type="button" onClick={() => void supabase.auth.signOut()}>
-              <LogOut aria-hidden="true"/><span>Logout<small>End your SEIS session</small></span>
+              <span className="menu-icon"><LogOut aria-hidden="true"/></span><span>Logout<small>End your SEIS session</small></span>
             </button>}
           </div>
         </div>;

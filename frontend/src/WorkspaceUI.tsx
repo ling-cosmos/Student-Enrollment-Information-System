@@ -1,5 +1,6 @@
+import { useLocation } from "react-router-dom";
 import { createContext, useContext, useEffect, useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { Search, X } from "lucide-react";
+import { BookOpen, ChartNoAxesColumn, ClipboardList, Search, Settings, Users, X } from "lucide-react";
 
 export function Badge({ text }: { text: string }) {
   return <span className={`badge ${text.toLowerCase()}`}>{text}</span>;
@@ -85,4 +86,27 @@ export function ValidatedInput({ label, ...props }: InputHTMLAttributes<HTMLInpu
       onInput={event => {if (error) setError(event.currentTarget.validationMessage);}}/>
     {error && <small className="field-error" id={messageId}>{error}</small>}
   </div>;
+}
+
+export function SectionHeading({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
+  const { pathname } = useLocation();
+  const prefix = pathname.split("/")[1];
+  const section = {
+    students: { name: "Students", Icon: Users },
+    enrollments: { name: "Enrollment", Icon: ClipboardList },
+    requests: { name: "Enrollment", Icon: ClipboardList },
+    courses: { name: "Courses", Icon: BookOpen },
+    reports: { name: "Reports", Icon: ChartNoAxesColumn },
+    users: { name: "System", Icon: Settings },
+    settings: { name: "System", Icon: Settings },
+    my: { name: "Student portal", Icon: BookOpen },
+  }[prefix];
+  return <header className="section-heading">
+    <div>
+      {section && <p className="section-label"><section.Icon aria-hidden="true"/>{section.name}</p>}
+      <h1>{title}</h1>
+      {subtitle && <p className="section-subtitle">{subtitle}</p>}
+    </div>
+    {action && <div className="section-actions">{action}</div>}
+  </header>;
 }

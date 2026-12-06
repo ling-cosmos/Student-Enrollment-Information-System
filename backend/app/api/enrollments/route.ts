@@ -13,8 +13,8 @@ export async function GET(request: NextRequest) {
   try {
     const {auth,profile} = await apiUser(request, ["admin","registrar","viewer"]);
     const params = request.nextUrl.searchParams;
-    let query = auth.from("enrollments").select("*,students(id,student_no,first_name,last_name),courses(id,course_code,course_name,capacity),semesters(id,name,academic_years(year_label))");
-    for (const [param,column] of [["semester","semester_id"],["course","course_id"]]) {
+    let query = auth.from("enrollments").select("*,students(id,student_no,first_name,last_name),courses(id,course_code,course_name,capacity,units),semesters(id,name,academic_years(year_label))");
+    for (const [param,column] of [["semester","semester_id"],["course","course_id"],["student","student_id"]]) {
       if (params.has(param)) {
         const id = Number(params.get(param));
         if (!Number.isInteger(id) || id < 1) throw new Error("Invalid roster filter");
