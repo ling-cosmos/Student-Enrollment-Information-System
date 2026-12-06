@@ -4,7 +4,7 @@ SEIS is a TypeScript monorepo with a **React + Vite frontend**, a **Next.js 16 A
 
 ## Production
 
-- React application: <https://seis-react-app.vercel.app>
+- React application: <https://seis-react-app.vercel.app/login>
 - Next.js API: <https://seis-next-api.vercel.app>
 - Database and authentication: Supabase, Singapore region
 
