@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, X } from "lucide-react";
 import { supabase } from "./lib";
 
-export function PasswordField({ label, name, current = false }: { label: string; name: string; current?: boolean }) {
+export function PasswordField({ label, name, current = false, error, onInput }: { label: string; name: string; current?: boolean; error?: string; onInput?: () => void }) {
   const [shown, setShown] = useState(false);
   const Icon = shown ? EyeOff : Eye;
   return <div className="secret-field"><label htmlFor={name}>{label}</label><div>
-    <input id={name} name={name} type={shown ? "text" : "password"} autoComplete={current ? "current-password" : "new-password"} minLength={current ? undefined : 8} placeholder={label} required/>
+    <input id={name} name={name} type={shown ? "text" : "password"} autoComplete={current ? "current-password" : "new-password"} minLength={current ? undefined : 8} placeholder={label} required
+      aria-invalid={error ? true : undefined} aria-describedby={error ? name + "-error" : undefined} onInput={onInput}/>
     <button type="button" aria-label={(shown ? "Hide " : "Show ") + label.toLowerCase()} aria-pressed={shown} onClick={() => setShown(!shown)}><Icon size={18}/></button>
-  </div></div>;
+  </div>{error && <small className="field-error" id={name + "-error"}>{error}</small>}</div>;
 }
 
 export function ChangePasswordModal({ onClose }: { onClose: () => void }) {

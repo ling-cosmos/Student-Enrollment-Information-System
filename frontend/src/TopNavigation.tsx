@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { Bell, BookOpen, BookPlus, CalendarDays, ChartColumn, ChevronDown, ClipboardList, ClipboardPlus, GraduationCap, History, KeyRound, LayoutDashboard, LogOut, Menu, Search, UserRound, UserPlus, Users, X, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, BookPlus, CalendarDays, ChartColumn, ChevronDown, ClipboardList, ClipboardPlus, GraduationCap, History, KeyRound, LayoutDashboard, LogOut, Menu, Search, ShieldAlert, UserRound, UserPlus, Users, X, type LucideIcon } from "lucide-react";
+import { SecurityAlertBell } from "./SecurityAlerts";
 import { routesFor } from "./navigation";
 import { api, supabase, type Profile, type Student } from "./lib";
 
@@ -67,6 +68,7 @@ const routeDetails: Record<string, {icon: LucideIcon; description: string}> = {
   "/users/add": {icon: UserPlus, description: "Create a user account"},
   "/settings/years": {icon: CalendarDays, description: "Manage academic years"},
   "/settings/semesters": {icon: CalendarDays, description: "Manage semesters and active terms"},
+  "/security": {icon: ShieldAlert, description: "SQL injection attempts blocked by the ML layer"},
   "/my/courses": {icon: BookOpen, description: "View your enrolled courses"},
   "/my/grades": {icon: GraduationCap, description: "View your grades"},
   "/my/history": {icon: History, description: "Review your past enrollments"},
@@ -192,6 +194,7 @@ export function TopNavigation({profile, onPassword}:{profile:Profile;onPassword:
         aria-label={pending === undefined ? "Enrollment requests" : `Enrollment requests, ${pending} pending`}>
         <Bell aria-hidden="true"/>{pending !== undefined && <span className="count">{pending}</span>}
       </NavLink>}
+      {profile.role === "admin" && <SecurityAlertBell/>}
       {profile.role === "admin" && <NavLink to="/settings">Settings</NavLink>}
       <button type="button" aria-label="Change password" onClick={()=>{setPanel(null);onPassword();}}><KeyRound aria-hidden="true"/></button>
       <div className="seis-account">

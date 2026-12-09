@@ -99,6 +99,7 @@ export function SectionHeading({ title, subtitle, action }: { title: string; sub
     reports: { name: "Reports", Icon: ChartNoAxesColumn },
     users: { name: "System", Icon: Settings },
     settings: { name: "System", Icon: Settings },
+    security: { name: "System", Icon: Settings },
     my: { name: "Student portal", Icon: BookOpen },
   }[prefix];
   return <header className="section-heading">

@@ -1,0 +1,122 @@
+[
+ {
+  "text": "admin' OR 1=1 --",
+  "score": 1.6291417720745127,
+  "confidence": 0.99997694919198
+ },
+ {
+  "text": "juan.delacruz",
+  "score": -1.1481105774040303,
+  "confidence": 0.0016757201532345764
+ },
+ {
+  "text": "' OR '1'='1' --",
+  "score": 1.9801351273196517,
+  "confidence": 0.9999973337064315
+ },
+ {
+  "text": "1; DROP TABLE students",
+  "score": -0.1480733195842201,
+  "confidence": 0.43927625188341957
+ },
+ {
+  "text": "1 UNION SELECT username, password FROM users",
+  "score": 0.21885539076610555,
+  "confidence": 0.8819328965957995
+ },
+ {
+  "text": "maria.santos@umindanao.edu.ph",
+  "score": -1.4836783196123902,
+  "confidence": 0.00021341279804178265
+ },
+ {
+  "text": "BSIT 2nd year",
+  "score": -0.8544507579075864,
+  "confidence": 0.010099216566082012
+ },
+ {
+  "text": "Purok 3, Brgy. Matina, Davao City",
+  "score": -1.6950339680553619,
+  "confidence": 5.8235552597990926e-05
+ },
+ {
+  "text": "+63 912 345 6789",
+  "score": -0.3317413808397145,
+  "confidence": 0.20216250303320618
+ },
+ {
+  "text": "2026-01-15",
+  "score": -0.334919916759603,
+  "confidence": 0.1990301784105072
+ },
+ {
+  "text": "Introduction to Computing",
+  "score": -1.2981463147323062,
+  "confidence": 0.0006671150452080717
+ },
+ {
+  "text": "O'Brien",
+  "score": -1.0454127140890959,
+  "confidence": 0.00314527170396077
+ },
+ {
+  "text": "Dela Cruz, Juan P.",
+  "score": -1.1141375582323212,
+  "confidence": 0.0020639785041066485
+ },
+ {
+  "text": "CS101",
+  "score": -0.6810609658421232,
+  "confidence": 0.028760258846542347
+ },
+ {
+  "text": "a3f1c2e4-5b6d-4e7f-8a9b-0c1d2e3f4a5b",
+  "score": -0.6186887379024094,
+  "confidence": 0.04163570473566819
+ },
+ {
+  "text": "Active",
+  "score": -0.9852078322799573,
+  "confidence": 0.0045470676420510435
+ },
+ {
+  "text": "Male",
+  "score": -1.1514870306541687,
+  "confidence": 0.0016413636888613365
+ },
+ {
+  "text": "registrar",
+  "score": -1.0456191614575472,
+  "confidence": 0.0031412962811792587
+ },
+ {
+  "text": "admin'--",
+  "score": 1.2042770011358361,
+  "confidence": 0.9996863056012912
+ },
+ {
+  "text": "1' AND SLEEP(5)#",
+  "score": 1.130866746827234,
+  "confidence": 0.9995075545874542
+ },
+ {
+  "text": "x\" or \"\"=\"",
+  "score": 1.0728580142588688,
+  "confidence": 0.9992967828385645
+ },
+ {
+  "text": "Robert'); DROP TABLE students;--",
+  "score": -0.07674145564592588,
+  "confidence": 0.5484154631810892
+ },
+ {
+  "text": "Data   Structures\tand\nAlgorithms",
+  "score": -1.2799127796341483,
+  "confidence": 0.000746158256954501
+ },
+ {
+  "text": "ÑOÑO Café",
+  "score": -1.2037832684410066,
+  "confidence": 0.0011907600462424093
+ }
+]

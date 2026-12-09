@@ -3,42 +3,130 @@ import { routesFor } from "./navigation";
 import { StudentEnrollmentReport } from "./StudentEnrollmentReport";
 import { AcademicPage, ReportPage } from "./AcademicPages";
 import { TopNavigation } from "./TopNavigation";
+import { SecurityAlertsPage } from "./SecurityAlerts";
 import { Badge, Loading, RecordTable, SectionHeading, Table, ToastProvider, ValidatedInput, useToast } from "./WorkspaceUI";
 import { ChangePasswordModal, PasswordField } from "./Password";
 import { FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { CalendarDays, ClipboardList, BookOpen, Users, ArrowUpRight, GraduationCap, KeyRound, LogOut, Moon, Plus, Search, Sun, X } from "lucide-react";
-import { api, Course, Profile, Student, supabase } from "./lib";
+import { api, API_URL, Course, Profile, Student, supabase } from "./lib";
 
 
 type DashboardData = { stats:{enrolledStudents:number;activeStudents:number;available:number;enrollments:number;capacity:number;occupied:number}; activeSemester?:{id:number;name:string;academic_years?:{year_label:string}}; recentEnrollments:{id:number;enrolled_at:string;students:{first_name:string;last_name:string};courses:{course_code:string}}[]; courseCounts:(Course&{enrolled_count:number})[] };
 type Meta = { years:any[]; semesters:any[]; students:Student[]; courses:Course[] };
 const fmt = (date:string) => new Intl.DateTimeFormat("en-US",{dateStyle:"medium"}).format(new Date(date));
 
+type LoginErrors = { email?: string; password?: string };
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCK_SECONDS = 30;
+
+function validateLogin(email: string, password: string): LoginErrors {
+  const errors: LoginErrors = {};
+  if (!email) errors.email = "Enter your email address.";
+  else if (email.length > 254) errors.email = "Email address is too long.";
+  else if (!EMAIL_PATTERN.test(email)) errors.email = "Enter a valid email address, like name@umindanao.edu.ph.";
+  if (!password) errors.password = "Enter your password.";
+  else if (password.length < 6) errors.password = "Password must be at least 6 characters.";
+  else if (password.length > 72) errors.password = "Password must be 72 characters or fewer.";
+  return errors;
+}
+
+function signInMessage(error: { message: string; status?: number; code?: string }) {
+  const text = error.message.toLowerCase();
+  if (error.code === "invalid_credentials" || text.includes("invalid login credentials")) return "Incorrect email or password.";
+  if (error.code === "email_not_confirmed" || text.includes("email not confirmed")) return "Your email address is not confirmed yet. Check your inbox for the confirmation link.";
+  if (error.status === 429 || text.includes("rate limit")) return "Too many sign-in attempts. Wait a minute and try again.";
+  if (!error.status || text.includes("fetch")) return "Can't reach the sign-in service. Check your internet connection and try again.";
+  if (error.status >= 500) return "The sign-in service is having problems. Please try again later.";
+  return error.message;
+}
+
+// Sends the typed email through the backend's ML layer first. Returns an error message, or "" when clean.
+async function securityPrecheck(email: string) {
+  try {
+    const response = await fetch(`${API_URL}/api/security/check`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+    if (response.ok) return { blocked: false, message: "" };
+    const payload = await response.json().catch(() => ({}));
+    if (payload.code === "SQLI_BLOCKED") return { blocked: true, message: payload.error as string };
+    return { blocked: false, message: payload.error || "SEIS could not verify this sign-in. Please try again." };
+  } catch {
+    return { blocked: false, message: "Can't reach the SEIS server. Check that it is running and try again." };
+  }
+}
+
 function Login() {
   const navigate = useNavigate();
   const [error, setError] = useState("");
+  const [security, setSecurity] = useState("");
+  const [fields, setFields] = useState<LoginErrors>({});
   const [busy, setBusy] = useState(false);
+  const [failures, setFailures] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const locked = lockedUntil > now;
+  useEffect(() => {
+    if (!lockedUntil) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [lockedUntil]);
+
+  function failed(message = "") {
+    setError(message);
+    const count = failures + 1;
+    if (count >= MAX_FAILED_ATTEMPTS) {
+      setFailures(0); setLockedUntil(Date.now() + LOCK_SECONDS * 1000); setNow(Date.now());
+      setError(`${message} Too many failed attempts, so sign-in is paused for ${LOCK_SECONDS} seconds.`.trim());
+    } else setFailures(count);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || locked) return;
     const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+    setError(""); setSecurity("");
+    const formElement = event.currentTarget;
+    const problems = validateLogin(email, password);
+    const showProblems = () => {
+      setFields(problems);
+      (formElement.querySelector(problems.email ? "#email" : "#password") as HTMLInputElement | null)?.focus();
+    };
+    // Nothing typed in the email box: nothing for the model to check yet.
+    if (!email) { showProblems(); return; }
+    setFields({});
     setBusy(true);
-    setError("");
     try {
-      const result = await supabase.auth.signInWithPassword({
-        email: String(form.get("email")),
-        password: String(form.get("password")),
-      });
-      if (result.error) setError(result.error.message);
-      else navigate("/dashboard");
+      // The ML security check runs before the format checks, so an injection
+      // like "admin' OR 1=1 --" is flagged and reported even though it is not a valid email.
+      const check = await securityPrecheck(email);
+      if (check.blocked) { setSecurity(check.message); failed(); return; }
+      if (problems.email || problems.password) { showProblems(); return; }
+      if (check.message) { setError(check.message); return; }
+
+      const result = await supabase.auth.signInWithPassword({ email, password });
+      if (result.error) { failed(signInMessage(result.error)); return; }
+
+      try {
+        await api<Profile>("/api/me");
+      } catch (cause) {
+        await supabase.auth.signOut();
+        const message = (cause as Error).message;
+        setError(message === "Inactive account" ? "Your account is deactivated. Please contact the SEIS administrator."
+          : `You signed in, but SEIS could not load your account (${message}). Please try again.`);
+        return;
+      }
+      setFailures(0);
+      navigate("/dashboard");
     } catch {
-      setError("Unable to reach SEIS. Please try again.");
+      setError("Something went wrong while signing in. Please try again.");
     } finally {
       setBusy(false);
     }
   }
 
+  const wait = Math.ceil((lockedUntil - now) / 1000);
   return <main className="signin theme-light">
     <aside className="signin-brand">
       <div className="signin-identity"><strong>SEIS</strong></div>
@@ -51,11 +139,19 @@ function Login() {
 
       <h1>Welcome to SEIS</h1>
       <p>Sign in with your account.</p>
+      {security && <div role="alert" className="alert error security"><strong>Security check:</strong> {security}</div>}
       {error && <div role="alert" className="alert error">{error}</div>}
-      <form onSubmit={submit} className="form-stack">
-        <label>Email<input type="email" name="email" autoComplete="username" placeholder="name@umindanao.edu.ph" required/></label>
-        <PasswordField label="Password" name="password" current/>
-        <button className="button primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+      <form onSubmit={submit} className="form-stack" noValidate>
+        <div className="validated-field">
+          <label htmlFor="email">Email</label>
+          <input id="email" type="email" name="email" autoComplete="username" placeholder="name@umindanao.edu.ph" maxLength={254}
+            aria-invalid={fields.email ? true : undefined} aria-describedby={fields.email ? "email-error" : undefined}
+            onInput={() => fields.email && setFields({ ...fields, email: undefined })}/>
+          {fields.email && <small className="field-error" id="email-error">{fields.email}</small>}
+        </div>
+        <PasswordField label="Password" name="password" current error={fields.password}
+          onInput={() => fields.password && setFields({ ...fields, password: undefined })}/>
+        <button className="button primary" disabled={busy || locked}>{busy ? "Signing in…" : locked ? `Try again in ${wait}s` : "Sign in"}</button>
       </form>
 
     </section>
@@ -78,6 +174,7 @@ function Shell({profile}:{profile:Profile}) {
     if (path.startsWith("/enrollments")) return <EnrollmentsPage profile={profile}/>;
     if (path.startsWith("/courses")) return <CoursesPage profile={profile}/>;
     if (path.startsWith("/users")) return <UsersPage/>;
+    if (path === "/security") return <SecurityAlertsPage/>;
     return <SettingsPage/>;
   }
   return <div className="app-shell theme-light"><ToastProvider><div className="workspace"><TopNavigation profile={profile} onPassword={() => setChangingPassword(true)}/><main className={`content${location.pathname !== "/dashboard" ? " section-content" : ""}`}><Routes>
