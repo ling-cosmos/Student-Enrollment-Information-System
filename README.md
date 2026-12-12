@@ -40,6 +40,19 @@ Next.js and Vite are different application runtimes, so the explicit React + Vit
 - Responsive desktop and mobile React interface
 - PostgreSQL row-level security and database constraints
 
+## SQL injection detection layer
+
+Every request to `/api/*` passes through `backend/proxy.ts` before any route handler or database query runs. The proxy sends each text value in the query string and JSON body (except password fields) to the machine learning model from the CST 9/L lab exams: character TF-IDF (1-6 characters) + Linear SVM (C = 10), exported from `tuned_linear_svm.joblib` to `backend/lib/sqli/model.json` and run in TypeScript.
+
+- If the model's score is above 0, the request is blocked with `403 SQLI_BLOCKED`.
+- The attempt is saved in `security_alerts` with the IP address, device, user (if signed in), the input, and a **confidence** score: the Platt-calibrated probability that the input is an SQL injection.
+- Admins see a shield icon with the number of unreviewed alerts in the top bar, get a notification when a new one arrives, and can review them on **System > Security Alerts** (`/security`).
+- The sign-in form sends the email through the same layer (`/api/security/check`) before contacting Supabase.
+
+Run `supabase/migrations/202612090001_security_alerts.sql` to create the table. Run `npm run test:sqli` in `backend` to check that the TypeScript model gives the same scores as the Python model.
+
+Supabase already uses parameterized queries, so the model is an extra layer that detects and reports attempts, not the only protection.
+
 ## Local setup
 
 1. Create a Supabase project.

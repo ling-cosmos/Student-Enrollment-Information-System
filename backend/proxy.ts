@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { recordAlert, scanRequest } from "@/lib/sqli";
 
 const methods = "GET,POST,PATCH,PUT,DELETE,OPTIONS";
 function addCors(response: NextResponse, request: NextRequest) {
@@ -17,6 +18,18 @@ function addCors(response: NextResponse, request: NextRequest) {
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith("/api/") && request.method === "OPTIONS") {
     return addCors(new NextResponse(null, { status: 204 }), request);
+  }
+  // SQL injection layer: every API request is checked by the ML model before any
+  // route handler (and so before any database query) runs.
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    const finding = await scanRequest(request);
+    if (finding?.isAttack) {
+      await recordAlert(request, finding);
+      return addCors(NextResponse.json({
+        error: "Request blocked: the input looks like an SQL injection attempt. This attempt was reported to the administrator.",
+        code: "SQLI_BLOCKED",
+      }, { status: 403 }), request);
+    }
   }
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
