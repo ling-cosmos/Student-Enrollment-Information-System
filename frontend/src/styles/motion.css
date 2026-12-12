@@ -1,0 +1,177 @@
+/* ==========================================================================
+   SEIS Motion Layer — Lightweight, Purposeful Animations & Micro-Interactions
+   Respects prefers-reduced-motion across every rule (MOTION 2)
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Smooth Theme Switch Transitions on Core Surfaces */
+  .seis-header,
+  .card,
+  .stat-strip,
+  .stat-strip-cell,
+  .action-tile,
+  .numbered-card,
+  .numbered-card-banner,
+  .signin-panel,
+  .seis-footer,
+  dialog.modal,
+  dialog.seis-dialog {
+    transition:
+      background-color var(--dur-mid) var(--ease-out),
+      border-color var(--dur-mid) var(--ease-out),
+      color var(--dur-mid) var(--ease-out),
+      box-shadow var(--dur-mid) var(--ease-out),
+      transform var(--dur-mid) var(--ease-out);
+  }
+
+  /* Route / Page Entry Transition */
+  @keyframes seis-page-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .content > section,
+  .signin-shell {
+    animation: seis-page-in 280ms var(--ease-out) both;
+  }
+
+  /* Dropdown, Popover, Search Results & Mobile Drawer Animations */
+  @keyframes seis-menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .seis-menu:not([hidden]),
+  .account-pop:not([hidden]),
+  .search-results {
+    transform-origin: top center;
+    animation: seis-menu-in 180ms var(--ease-out) both;
+  }
+
+  @keyframes seis-drawer-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .seis-groups[data-mobile-open="true"] {
+    animation: seis-drawer-in 220ms var(--ease-out) both;
+  }
+
+  /* Dialog & Toast Entry */
+  @keyframes seis-dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  dialog.modal[open],
+  dialog.seis-dialog[open] {
+    animation: seis-dialog-in 220ms var(--ease-out) both;
+  }
+
+  @keyframes seis-toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .workspace-toast > div {
+    animation: seis-toast-in 240ms var(--ease-out) both;
+  }
+
+  /* Scroll-Triggered Section & Card Reveals */
+  [data-reveal] {
+    opacity: 0;
+    transform: translateY(12px);
+    transition:
+      opacity 420ms var(--ease-out),
+      transform 420ms var(--ease-out),
+      background-color var(--dur-mid) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-mid) var(--ease-out);
+  }
+
+  [data-reveal="visible"] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Tactile Press & Subtle Architectural Hover Micro-Interactions */
+  .button:active:not(:disabled),
+  .filter-pill:active,
+  .theme-toggle:active,
+  .back-to-top:active {
+    transform: scale(0.97);
+  }
+
+  .numbered-card-banner::before {
+    transition: transform 360ms var(--ease-out), opacity 360ms var(--ease-out);
+  }
+
+  .numbered-card:hover .numbered-card-banner::before {
+    transform: scale(1.07) translate(-4px, -3px);
+    opacity: 0.9;
+  }
+
+  .numbered-card-initials {
+    transition: transform 360ms var(--ease-out), opacity 360ms var(--ease-out);
+  }
+
+  .numbered-card:hover .numbered-card-initials {
+    transform: translateX(-3px);
+    opacity: 0.16;
+  }
+
+  .theme-toggle[aria-pressed="true"] .theme-toggle-icon {
+    transform: rotate(0deg);
+  }
+
+  .theme-toggle[aria-pressed="false"] .theme-toggle-icon {
+    transform: rotate(-12deg);
+  }
+
+  .theme-toggle:hover .theme-toggle-icon {
+    transform: rotate(18deg) scale(1.06);
+  }
+
+  .progress span,
+  .sqli-meter i {
+    transition: width 480ms var(--ease-out);
+  }
+}
+
+/* Explicit safety fallback when reduced motion is enabled */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

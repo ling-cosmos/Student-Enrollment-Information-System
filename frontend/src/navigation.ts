@@ -23,7 +23,7 @@ export const navigation = [
   link("System","Add User","/users/add",admin),
   link("System","Academic Years","/settings/years",admin),
   link("System","Semesters","/settings/semesters",admin),
-  link("System","Security Alerts","/security",admin),
+  link("System","Account Security","/security",admin),
   link("My Academics","Request Enrollment","/my/enroll",student),
   link("My Academics","My Courses","/my/courses",student),
   link("My Academics","My Grades","/my/grades",student),

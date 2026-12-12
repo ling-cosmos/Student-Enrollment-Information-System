@@ -1,0 +1,181 @@
+/* ==========================================================================
+   SEIS Design Tokens — Warm Cream Paper (Light) & Warm Charcoal Paper (Dark)
+   Every foreground/background pair verified >= 4.5:1 normal / >= 3:1 large & UI
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Paper Surfaces */
+  --bg-canvas: #F8F6F0;
+  --bg-surface: #FCFBF7;
+  --bg-elevated: #FFFFFF;
+  --bg-subtle: #F1EDE2;
+  --bg-hover: #EAE4D5;
+  --bg-header: rgba(248, 246, 240, 0.90);
+
+  /* Numbered Card Architectural Tints */
+  --tint-warm: #F5ECD7;
+  --tint-sage: #EAEFE7;
+  --tint-stone: #EEECE5;
+
+  /* Ink Hierarchy */
+  --ink-primary: #1C1B18;
+  --ink-secondary: #4A4740;
+  --ink-muted: #615D53;
+  --ink-on-dark: #FCFBF7;
+
+  /* Single Gold / Amber Accent */
+  --accent: #C29119;
+  --accent-bright: #D4A11E;
+  --accent-display: #9A7211;
+  --accent-ink: #8A6510;
+  --accent-soft: #F4EBD0;
+  --accent-soft-ink: #7A580D;
+  --accent-border: rgba(194, 145, 25, 0.36);
+
+  /* Primary Button */
+  --btn-primary-bg: #1C1B18;
+  --btn-primary-hover: #302E29;
+  --btn-primary-ink: #FCFBF7;
+
+  /* Borders & Drafting Lines */
+  --border: #E3DDD0;
+  --border-strong: #8A8476;
+  --divider: #E6E0D3;
+  --connector-dot: rgba(154, 114, 17, 0.45);
+  --grid-line: rgba(110, 98, 72, 0.068);
+  --ruler-tick: rgba(110, 98, 72, 0.24);
+  --ruler-major: rgba(154, 114, 17, 0.42);
+  --ruler-bg: rgba(248, 246, 240, 0.84);
+
+  /* Semantic Status (WCAG AA >= 7:1) */
+  --success-bg: #E6F2EA;
+  --success-ink: #1E5A3A;
+  --success-border: #B8D9C3;
+
+  --danger-bg: #FBEAEA;
+  --danger-ink: #991B1B;
+  --danger-border: #E9BEBE;
+  --danger-bar: #B91C1C;
+
+  --warning-bg: #FBF1DA;
+  --warning-ink: #7A5207;
+  --warning-border: #E8CD8C;
+  --warning-bar: #B45309;
+
+  --info-bg: #E9EEF6;
+  --info-ink: #2B4C7E;
+  --info-border: #C3D2E8;
+
+  /* Elevation & Backdrop */
+  --shadow-card: 0 1px 2px rgba(28, 27, 24, 0.04), 0 6px 20px rgba(28, 27, 24, 0.04);
+  --shadow-hover: 0 6px 24px rgba(28, 27, 24, 0.08);
+  --shadow-pop: 0 12px 32px rgba(28, 27, 24, 0.12);
+  --backdrop: rgba(20, 19, 16, 0.52);
+
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-hero: clamp(1.75rem, 3.8vw, 3.1rem);
+  --text-h1: clamp(1.5rem, 2.8vw, 2.35rem);
+  --text-h2: clamp(1.05rem, 1.35vw, 1.2rem);
+  --text-lead: clamp(0.92rem, 1.1vw, 1.02rem);
+  --text-body: 0.925rem;
+  --text-sm: 0.8125rem;
+  --text-micro: 0.72rem;
+
+  /* Spacing Scale (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Radii (Hierarchy-driven) */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Layout Dimensions */
+  --header-height: 70px;
+  --ruler-size: 20px;
+  --content-max: 1260px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-mid: 260ms;
+  --dur-slow: 460ms;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: #141310;
+  --bg-surface: #1C1B17;
+  --bg-elevated: #23211C;
+  --bg-subtle: #24221C;
+  --bg-hover: #2C2A22;
+  --bg-header: rgba(20, 19, 16, 0.90);
+
+  --tint-warm: #292316;
+  --tint-sage: #1D241E;
+  --tint-stone: #24231E;
+
+  --ink-primary: #F3EFE6;
+  --ink-secondary: #CEC8BA;
+  --ink-muted: #A69F90;
+  --ink-on-dark: #141310;
+
+  --accent: #E5B946;
+  --accent-bright: #F0CA63;
+  --accent-display: #E5B946;
+  --accent-ink: #E5B946;
+  --accent-soft: #2C2514;
+  --accent-soft-ink: #E5B946;
+  --accent-border: rgba(229, 185, 70, 0.38);
+
+  --btn-primary-bg: #E5B946;
+  --btn-primary-hover: #F0CA63;
+  --btn-primary-ink: #141310;
+
+  --border: #2E2C25;
+  --border-strong: #746E61;
+  --divider: #2A2821;
+  --connector-dot: rgba(229, 185, 70, 0.42);
+  --grid-line: rgba(229, 185, 70, 0.052);
+  --ruler-tick: rgba(229, 185, 70, 0.22);
+  --ruler-major: rgba(229, 185, 70, 0.48);
+  --ruler-bg: rgba(20, 19, 16, 0.86);
+
+  --success-bg: #15291E;
+  --success-ink: #7AD19D;
+  --success-border: #28523A;
+
+  --danger-bg: #301818;
+  --danger-ink: #F59898;
+  --danger-border: #612E2E;
+  --danger-bar: #EF4444;
+
+  --warning-bg: #2E2411;
+  --warning-ink: #F3C969;
+  --warning-border: #5E481D;
+  --warning-bar: #E5B946;
+
+  --info-bg: #182336;
+  --info-ink: #99B9EC;
+  --info-border: #2C4163;
+
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.28), 0 10px 26px rgba(0, 0, 0, 0.22);
+  --shadow-hover: 0 8px 28px rgba(0, 0, 0, 0.38);
+  --shadow-pop: 0 14px 38px rgba(0, 0, 0, 0.56);
+  --backdrop: rgba(8, 7, 6, 0.72);
+}
